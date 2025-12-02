@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lwz.ads.mapper.ConvertRecordMapper">
+
+    <select id="countSrcConvertSum" resultType="com.lwz.ads.bean.CountSum">
+        select ad_id adId, channel_id channelId, count(*) `count`,
+               sum(convert_type &amp; 1 > 0) activate,
+               sum(convert_type &amp; 2 > 0) register,
+               sum(convert_type &amp; 4 > 0) day1,
+               sum(convert_type &amp; 8 > 0) pay,
+               sum(convert_type &amp; 16 > 0) wake,
+               sum(convert_type &amp; 32 > 0) day7,
+               sum(convert_type &amp; 64 > 0) `order`,
+               sum(convert_type &amp; 128 > 0) submit,
+               sum(convert_type &amp; 256 > 0) diy
+        from convert_record
+        where create_time >= #{start} and create_time &lt; #{end} group by ad_id, channel_id
+    </select>
+
+    <select id="countConvertSum" resultType="com.lwz.ads.bean.CountSum">
+        select ad_id adId, channel_id channelId, count(*) `count`,
+               sum(convert_type &amp; 1 > 0) activate,
+               sum(convert_type &amp; 2 > 0) register,
+               sum(convert_type &amp; 4 > 0) day1,
+               sum(convert_type &amp; 8 > 0) pay,
+               sum(convert_type &amp; 16 > 0) wake,
+               sum(convert_type &amp; 32 > 0) day7,
+               sum(convert_type &amp; 64 > 0) `order`,
+               sum(convert_type &amp; 128 > 0) submit,
+               sum(convert_type &amp; 256 > 0) diy
+        from convert_record
+        where create_time >= #{start} and create_time &lt; #{end} and convert_status = ${@com.lwz.ads.constant.ConvertStatusEnum@NOTIFIED.getStatus()}
+        group by ad_id, channel_id
+    </select>
+</mapper>

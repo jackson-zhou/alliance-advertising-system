@@ -1,0 +1,225 @@
+### click
+GET http://localhost:9999/click?adId=2&channelId=1&type=async&idfa=idfa&ip=1.1.1.1&imei=imei&ua=ua&android_id=android&oaid=oaid
+
+### 唯品会rta
+POST https://d-rta.vtd.vip.com/rta/Isps_vip1/v1
+Content-Type: application/json
+
+{
+  "id": "test-inteyun",
+  "v": "1.0",
+  "did": "00358aa04ee6362d6d05abbf42d34341",
+  "didType": 0,
+  "adReqs": [{
+    "token": "YOUR_VIP_TOKEN"
+  }]
+}
+
+### 快接包RTA
+POST https://rta.ycfog.com/rta/xm
+Content-Type: application/json
+
+{
+  "id": "test1",
+  "v": "1.0",
+  "did": "da66a931-a35e-42d4-94dd-fcd41536c7c3",
+  "didType": 1,
+  "test": 0,
+  "adReqs": [{
+    "token": "YOUR_XM_TOKEN"
+  }]
+}
+
+### 快手小米
+GET https://ln.ycfog.com/report?adId=2&mediaId=3&callback=__CALLBACK__&oaid=b82cc9fe-964c-4f2b-8bed-916f5364a0b4
+
+### VIVO
+< {%
+    const tms = Date.now().toString()
+    const uuid = $uuid.replace('-', '').replace('-', '').replace('-', '').replace('-', '');
+    request.variables.set("tms", tms)
+    request.variables.set("uuid", uuid)
+%}
+POST https://marketing-api.vivo.com.cn/openapi/v1/advertiser/behavior/upload
+    ?access_token=YOUR_VIVO_ACCESS_TOKEN
+    &timestamp={{tms}}
+    &nonce={{uuid}}
+    &advertiser_id=7e3e2f821d77bf00bdc3
+Content-Type: application/json
+
+{
+  "srcId": "ds-202409060098",
+  "srcType": "web",
+  "pkgName": "com.smile.gifmaker",
+  "pageUrl": "https://www.baidu.com",
+  "dataList": [
+    {
+      "requestId": "1727344266418_220f9992d24c46188b5731fa31692b5b",
+      "cvTime": 1727431660704,
+      "userIdType": "OAID_MD5",
+      "cvType": "REACTIVATION",
+      "userId": "336ff62ef33f8cfd334cc7461edea7d6",
+      "creativeId": "96542599"
+    }
+  ]
+}
+
+### QQ
+POST http://tracking.e.qq.com/conv?cb=ltDUuLa-rz0tr1c3QDh5F2fLD_cn0ndh6bA9_aHCnQyRMzbJYT6dRivCZp0AD0pi&conv_id=45420033&action_type=VIEW_CONTENT
+Content-Type: application/json
+
+{
+  "actions": [
+    {
+      "trace": {
+        "click_id": "j4v5wzqjaaaopfzqye2a"
+      },
+      "action_time": 1725639537,
+      "action_type": "VIEW_CONTENT",
+      "action_param": {
+        "object": "1",
+        "claim_type": 6
+      }
+    }
+  ]
+}
+
+### juliang
+POST https://analytics.oceanengine.com/api/v2/conversion
+Content-Type: application/json
+
+{
+  "event_type": "active",
+  "context": {
+    "ad": {
+      "callback": "B.rqB7I6enkYhGUseoWmFQtyWfsFfsrOmxUlkU5VqlidhnN14TOwLf2MGk8lnYGMsq9x5pmXEvxiG8860ELUfYMmC1hkVpNlXb8iN7S5r9oiZk7MvvIKrKWnAtt9i26dgDQyQD25ulabjTVcWIQbtpxWD",
+      "match_type": 1
+    }
+  },
+  "timestamp": 1725592745104
+}
+
+### VIEW_CONTENT
+POST http://tracking.e.qq.com/conv?cb=3fM245woSdi6o6JFPq_zQIzDagPBDpSloko5yt6sRPeRMzbJYT6dRivCZp0AD0pi&conv_id=45636883
+Content-Type: application/json
+
+{
+  "actions": [
+    {
+      "outer_action_id": "{{$uuid}}",
+      "trace": {
+        "click_id": "awcn4zqhaaabpwbqgyia"
+      },
+      "action_time": 1725858908,
+      "action_type": "VIEW_CONTENT",
+      "action_param": {
+        "claim_type": 6,
+        "object": "product",
+        "trust": 1
+      },
+      "user_id": {
+        "hash_oaid": "39e011c498a3c147e0aa7c7c0ed485c1"
+      },
+      "url": "datanexus.qq.com"
+    }
+  ]
+}
+
+### QQ
+POST http://tracking.e.qq.com/conv?cb=4Ack5MvzApVP3bydNkOgymsXaKonX6yKuRoTJ8MGSmmRMzbJYT6dRivCZp0AD0pi&conv_id=45724701&action_type=VIEW_CONTENT
+Content-Type: application/json
+
+{
+  "actions": [
+    {
+      "trace": {
+        "click_id": "qnz6azqyaaakgvk7etsq"
+      },
+      "action_time": 1725985742,
+      "action_type": "VIEW_CONTENT",
+      "action_param": {
+        "trust": 1,
+        "claim_type": 6,
+        "object": "product"
+      },
+      "user_id": {
+        "hash_oaid": "39e011c498a3c147e0aa7c7c0ed485c1",
+        "hash_android_id": "2403e83e845c40f0a0191a6ed447b864",
+        "hash_imei": "2403e83e845c40f0a0191a6ed447b864"
+      }
+    }
+  ]
+}
+
+### 网易新闻
+GET http://www.wyjianzhan.com/ex/ep/x/fzk?token=YOUR_WYJZ_TOKEN&os=android&type=13&imei=&idfa=&oaid=024cdaf267e44dc27f06988fe3ccd1d0&idfamd5=&oaidmd5=c3b5321b1356a4ed97207a6a388b652b&androidid=22add633f1b56371989be8727684f22d&ip=183.42.170.143&mac=&caid=&ts=1727595766112&ua=Mozilla%2F5.0%20%28Linux%3B%20Android%2014%3B%20MEIZU%2020%20Build%2FUKQ1.230917.001%3B%20wv%29%20AppleWebKit%2F537.36%20%28KHTML%2C%20like%20Gecko%29%20Version%2F4.0%20Chrome%2F124.0.6367.179%20Mobile%20Safari%2F537.36&clickid=04241e1a46e64b38b22bb6fbbe91f2c0&callback=https%3A%2F%2Flb.ycfog.com%2Fconvert%3Fdate%3D20240929%26reportId%3D04241e1a46e64b38b22bb6fbbe91f2c0
+
+### huawei
+POST https://ln.leyuantj.com/rta/hw
+Content-Type: application/json
+
+{
+  "requestId": "201811270019030772146",
+  "requestTime": 1591258031042,
+  "rtaIdList": ["quankuks"],
+  "oaid": "1fdcbbff-357f-1330-fd5f-d6efe9b7ad9d",
+  "sign": "1c70d017606177da3f17fa30dfd646f870ad3b9e931e23c88296020e82361b21"
+}
+
+### 网易新闻
+GET https://www.wyjianzhan.com/ex/ep/x/fzk
+    ?token=YOUR_WYJZ_TOKEN_2
+    &type=13&os=0&imei=&idfa=&oaid=D2EDC531E9CC47B6AD86B40B674A74B0f674d78c2bfc636dd71ecc8dc7bb48b4&idfamd5=&oaidmd5=a019062b56ed39bee8ba8851d516ae52&androidid=&ip=175.0.40.115&mac=&caid=&ts=1729267254&ua=&clickid=1af9147d605e4574bd702e9b57eb12b1
+    &callback=https%3A%2F%2Flb.ycfog.com%2Fconvert%3Fdate%3D20241018%26reportId%3D1af9147d605e4574bd702e9b57eb12b1%26event%3D__EVENT__
+
+### honor
+POST https://rta.ycfog.com/rta/honor
+Content-Type: application/json
+
+{
+  "requestId": "123124asdfsadf1231",
+  "requestTime": 12312312312,
+  "rtaIdList": ["elmelhg1073"],
+  "device": {
+    "oaid": "0341ceb6-90eb-460b-8cd2-6770b21c4432"
+  }
+}
+
+### wifi
+GET https://ln.leyuantj.com/rta/wifi?rtaId=youku&sid=abcabcaaaaadd&oaid=7002d4ed7256b840c08028c8fef72cb4d8d702c867274acdff518cdf0ded68ab
+
+
+###
+GET http://8.134.58.66:3000/api/rta-pull-active/active/req/get
+    ?id=103A8863B9C94205878705EB25CE68F762ccd1cdc23da211ecd297f14ac100de
+    &idType=OAID
+    &channel=YJ2025_SF
+
+
+
+###
+POST https://ln.leyuantj.com/rta/ali?rtaId=aqy_ali
+Content-Type: application/json
+
+{
+  "request_id": "111",
+  "channel_id": "111",
+  "platform_type": "1",
+  "oaid": "111",
+  "oaid_md5": "111",
+  "imei_md5": "111",
+  "idfa_md5": "111",
+  "caid": "111",
+  "aaid": "111"
+}
+
+
+### wps
+GET https://api.wps.cn/office/v5/extensions/mobile/ad/common/callback/test?
+    channel=ycfog&
+    detection_strategy=1001&
+    action_type=ACTIVATE_APP&
+    oaid=c2c003b27c3cdadc0da29eeff94a6bef&
+    adid=574&
+    callback=https://lb.ycfog.com/convert/20250626/testClick?adId=1
+

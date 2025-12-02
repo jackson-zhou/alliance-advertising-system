@@ -1,0 +1,76 @@
+### 获取链接
+< {%
+    const ssp_id = '200011'
+    const tms = Date.now().toString()
+    const secret = 'YOUR_WEIBO_SECRET_KEY'
+    const salt = crypto.md5().updateWithText(ssp_id + tms + secret).digest().toHex()
+    client.log(tms, salt)
+    request.variables.set("ssp_id", ssp_id)
+    request.variables.set("tms", tms)
+    request.variables.set("salt", salt)
+%}
+GET https://gateway.biz.weibo.com/cpa-task/ad-union/get_budget_list
+    ?ssp_id={{ssp_id}}
+    &timestamp={{tms}}
+    &salt={{salt}}
+
+### 开始联调
+< {%
+    const ssp_id = '200011'
+    const tms = Date.now().toString()
+    const secret = 'YOUR_WEIBO_SECRET_KEY'
+    const salt = crypto.md5().updateWithText(ssp_id + tms + secret).digest().toHex()
+    client.log(tms, salt)
+    request.variables.set("ssp_id", ssp_id)
+    request.variables.set("tms", tms)
+    request.variables.set("salt", salt)
+%}
+GET https://gateway.biz.weibo.com/cpa-tool/ad-union/integtest/start
+    ?ssp_id={{ssp_id}}
+    &timestamp={{tms}}
+    &salt={{salt}}
+    &fid=294
+    &oaid_md5=D06AB82D95A7913A3CDE5DAD17F9EDE0
+
+### 联调进度
+< {%
+    const ssp_id = '200011'
+    const tms = Date.now().toString()
+    const secret = 'YOUR_WEIBO_SECRET_KEY'
+    const salt = crypto.md5().updateWithText(ssp_id + tms + secret).digest().toHex()
+    client.log(tms, salt)
+    request.variables.set("ssp_id", ssp_id)
+    request.variables.set("tms", tms)
+    request.variables.set("salt", salt)
+%}
+GET https://gateway.biz.weibo.com/cpa-tool/ad-union/integtest/query
+    ?ssp_id={{ssp_id}}
+    &timestamp={{tms}}
+    &salt={{salt}}
+    &fid=294
+    &oaid_md5=D06AB82D95A7913A3CDE5DAD17F9EDE0
+
+### 停止
+< {%
+    const ssp_id = '200011'
+    const tms = Date.now().toString()
+    const secret = 'YOUR_WEIBO_SECRET_KEY'
+    const salt = crypto.md5().updateWithText(ssp_id + tms + secret).digest().toHex()
+    client.log(tms, salt)
+    request.variables.set("ssp_id", ssp_id)
+    request.variables.set("tms", tms)
+    request.variables.set("salt", salt)
+%}
+GET https://gateway.biz.weibo.com/cpa-tool/ad-union/integtest/stop
+    ?ssp_id={{ssp_id}}
+    &timestamp={{tms}}
+    &salt={{salt}}
+    &fid=294
+    &oaid_md5=D06AB82D95A7913A3CDE5DAD17F9EDE0
+
+### 上报
+GET https://vs.biz.weibo.com/x/pv
+    ?fid=294&a=93017&mi=&si=200011&os=0&language=zh_CN
+    &uniq_id=29854e30ba40460eb11a0733e7e95deb2
+    &os_ver=13&ip=171.218.169.25&oaid_md5=D06AB82D95A7913A3CDE5DAD17F9EDE0
+    &ua=Mozilla&brand=xiaomi&model=mi14&ts=1725328678048

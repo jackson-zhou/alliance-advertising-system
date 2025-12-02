@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>广告下跌分析</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+    <script src="chart/echarts.js"></script>
+
+</head>
+
+<body>
+
+<div id="app">
+    <el-container>
+        <el-container>
+
+            <el-main>
+
+                <el-form :inline="true" :model="searchReq" size="mini">
+                    <el-form-item label="前期开始日期">
+                        <el-date-picker v-model="searchReq.beforeStartDate" placeholder="前期开始日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="前期结束日期">
+                        <el-date-picker v-model="searchReq.beforeEndDate" placeholder="前期结束日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="后期开始日期">
+                        <el-date-picker v-model="searchReq.afterStartDate" placeholder="后期开始日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="后期结束日期">
+                        <el-date-picker v-model="searchReq.afterEndDate" placeholder="后期结束日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <br>
+                    <el-form-item label="广告主" v-if="companyList.length">
+                        <el-select v-model="searchReq.companyIdList" placeholder="广告主" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="company in companyList"
+                                       :key="company.id"
+                                       :value="company.id"
+                                       :label="company.id + '-' + company.companyName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="广告">
+                        <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="ad in adList"
+                                       :key="ad.id"
+                                       :value="ad.id"
+                                       :label="ad.id + '-' + ad.adName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="广告名">
+                        <el-input v-model="searchReq.adName" placeholder="广告名" style="width: 150px"></el-input>
+                    </el-form-item>
+                    <el-form-item label="媒体" v-if="channelList.length">
+                        <el-select v-model="searchReq.channelIdList" placeholder="媒体" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="channel in channelList"
+                                       :key="channel.id"
+                                       :value="channel.id"
+                                       :label="channel.id + '-' + channel.channelName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <br>
+                    <el-form-item label="最小点击数">
+                        <el-input-number v-model="searchReq.minClickThreshold" :min="1" :max="1000" style="width: 150px"></el-input-number>
+                    </el-form-item>
+                    <el-form-item label="最小转化数">
+                        <el-input-number v-model="searchReq.minConvertThreshold" :min="1" :max="100" style="width: 150px"></el-input-number>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button size="mini" @click="searchFirst" type="primary">查询</el-button>
+                        <el-button size="mini" @click="clear">清空</el-button>
+                        <el-button size="mini" @click="exportData" type="success">
+                            <i class="el-icon-loading" v-if="exporting"></i>
+                            导出
+                        </el-button>
+                        <el-button size="mini" @click="showChart" type="info">图表分析</el-button>
+                    </el-form-item>
+                </el-form>
+
+                <el-alert
+                    title="说明"
+                    type="info"
+                    :closable="false"
+                    show-icon>
+                    <template slot="default">
+                        <p>此功能用于分析广告数据下跌情况，通过对比前后两个时间段的数据，找出下跌最严重的广告。</p>
+                        <p><strong>下跌评分算法：</strong>点击数下跌权重30% + 转化数下跌权重40% + 转化率下跌权重30%</p>
+                        <p><strong>数据质量：</strong>根据最小点击数和转化数阈值判断数据可信度</p>
+                    </template>
+                </el-alert>
+
+                <el-table id="declineAnalysis"
+                          :data="declineList"
+                          row-key="adId"
+                          max-height="1000"
+                          border
+                          highlight-current-row
+                          size="mini"
+                          @sort-change="onSortChange"
+                          v-loading="listLoading"
+                          style="width: 100%; margin-top: 20px">
+                    <el-table-column
+                            type="index"
+                            :index="(pageInfo.page-1)*pageInfo.size+1"
+                            width="50">
+                    </el-table-column>
+                    <el-table-column
+                            prop="adId"
+                            label="广告ID"
+                            sortable
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="adName"
+                            label="广告名"
+                            width="200">
+                    </el-table-column>
+                    <el-table-column
+                            prop="channelName"
+                            label="媒体"
+                            width="120">
+                    </el-table-column>
+                    <el-table-column
+                            prop="beforeClickSum"
+                            label="前期点击"
+                            sortable="custom"
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="afterClickSum"
+                            label="后期点击"
+                            sortable="custom"
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="clickChange"
+                            label="点击变化"
+                            sortable="custom"
+                            width="90">
+                        <template slot-scope="scope">
+                            <span :style="{color: scope.row.clickChange < 0 ? 'red' : 'green'}">
+                                {{scope.row.clickChange}}
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="clickChangeRate"
+                            label="点击变化率"
+                            sortable="custom"
+                            width="100">
+                        <template slot-scope="scope">
+                            <span :style="{color: scope.row.clickChangeRate < 0 ? 'red' : 'green'}">
+                                {{scope.row.clickChangeRate}}%
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="beforeConvertSum"
+                            label="前期转化"
+                            sortable="custom"
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="afterConvertSum"
+                            label="后期转化"
+                            sortable="custom"
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertChange"
+                            label="转化变化"
+                            sortable="custom"
+                            width="90">
+                        <template slot-scope="scope">
+                            <span :style="{color: scope.row.convertChange < 0 ? 'red' : 'green'}">
+                                {{scope.row.convertChange}}
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertChangeRate"
+                            label="转化变化率"
+                            sortable="custom"
+                            width="100">
+                        <template slot-scope="scope">
+                            <span :style="{color: scope.row.convertChangeRate < 0 ? 'red' : 'green'}">
+                                {{scope.row.convertChangeRate}}%
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="beforeConvertRate"
+                            label="前期转化率"
+                            sortable="custom"
+                            width="100">
+                        <template slot-scope="scope">
+                            {{scope.row.beforeConvertRate}}%
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="afterConvertRate"
+                            label="后期转化率"
+                            sortable="custom"
+                            width="100">
+                        <template slot-scope="scope">
+                            {{scope.row.afterConvertRate}}%
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertRateChange"
+                            label="转化率变化"
+                            sortable="custom"
+                            width="100">
+                        <template slot-scope="scope">
+                            <span :style="{color: scope.row.convertRateChange < 0 ? 'red' : 'green'}">
+                                {{scope.row.convertRateChange}}%
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="declineScore"
+                            label="下跌评分"
+                            sortable="custom"
+                            width="90">
+                        <template slot-scope="scope">
+                            <el-tag :type="getScoreType(scope.row.declineScore)">
+                                {{scope.row.declineScore}}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                            prop="dataQuality"
+                            label="数据质量"
+                            width="90">
+                        <template slot-scope="scope">
+                            <el-tag :type="getQualityType(scope.row.dataQuality)">
+                                {{scope.row.dataQuality}}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+
+                    <el-table-column label="操作" width="120">
+                        <template slot-scope="scope">
+                            <el-button size="mini" @click="openDetail(scope.row)">
+                                详情
+                            </el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+                <el-pagination
+                        @size-change="search"
+                        @current-change="search"
+                        :current-page.sync="pageInfo.page"
+                        :page-size.sync="pageInfo.size"
+                        :total="pageInfo.total"
+                        :page-sizes="[20, 50, 100, 200]"
+                        :pager-count="11"
+                        layout="prev, pager, next, jumper, total, sizes">
+                </el-pagination>
+
+                <!-- 详情对话框 -->
+                <el-dialog title="广告下跌详情" :visible.sync="detailVisible" width="60%">
+                    <el-descriptions :column="2" :border="true">
+                        <el-descriptions-item label="广告ID">{{itemDetail.adId}}</el-descriptions-item>
+                        <el-descriptions-item label="广告名">{{itemDetail.adName}}</el-descriptions-item>
+                        <el-descriptions-item label="广告主ID">{{itemDetail.companyId}}</el-descriptions-item>
+                        <el-descriptions-item label="媒体">{{itemDetail.channelName}}</el-descriptions-item>
+                        <el-descriptions-item label="前期点击数">{{itemDetail.beforeClickSum}}</el-descriptions-item>
+                        <el-descriptions-item label="后期点击数">{{itemDetail.afterClickSum}}</el-descriptions-item>
+                        <el-descriptions-item label="点击数变化">{{itemDetail.clickChange}}</el-descriptions-item>
+                        <el-descriptions-item label="点击变化率">{{itemDetail.clickChangeRate}}%</el-descriptions-item>
+                        <el-descriptions-item label="前期转化数">{{itemDetail.beforeConvertSum}}</el-descriptions-item>
+                        <el-descriptions-item label="后期转化数">{{itemDetail.afterConvertSum}}</el-descriptions-item>
+                        <el-descriptions-item label="转化数变化">{{itemDetail.convertChange}}</el-descriptions-item>
+                        <el-descriptions-item label="转化变化率">{{itemDetail.convertChangeRate}}%</el-descriptions-item>
+                        <el-descriptions-item label="前期转化率">{{itemDetail.beforeConvertRate}}%</el-descriptions-item>
+                        <el-descriptions-item label="后期转化率">{{itemDetail.afterConvertRate}}%</el-descriptions-item>
+                        <el-descriptions-item label="转化率变化">{{itemDetail.convertRateChange}}%</el-descriptions-item>
+                        <el-descriptions-item label="下跌评分">{{itemDetail.declineScore}}</el-descriptions-item>
+                        <el-descriptions-item label="数据质量">{{itemDetail.dataQuality}}</el-descriptions-item>
+                    </el-descriptions>
+                </el-dialog>
+
+                <!-- 图表分析对话框 -->
+                <el-dialog title="下跌趋势图表分析" :visible.sync="chartVisible" width="80%">
+                    <div id="chartContainer" style="width: 100%; height: 400px;"></div>
+                </el-dialog>
+
+            </el-main>
+        </el-container>
+    </el-container>
+</div>
+
+
+</body>
+
+
+<script>
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                userCode: null,
+                searchReq: {
+                    beforeStartDate: null,
+                    beforeEndDate: null,
+                    afterStartDate: null,
+                    afterEndDate: null,
+                    adName: null,
+                    adIdList:[],
+                    channelIdList:[],
+                    companyIdList:[],
+                    minClickThreshold: 50,
+                    minConvertThreshold: 5,
+                    sortVo: {
+                        column: null,
+                        order: null
+                    }
+                },
+                pageInfo: {
+                    page: 1,
+                    size: 100,
+                    total: 0
+                },
+                declineList: [],
+                listLoading: false,
+                detailVisible: false,
+                chartVisible: false,
+                itemDetail: {},
+                adList: [],
+                channelList: [],
+                companyList: [],
+                exporting: false,
+            }
+        },
+        mounted: function () {
+            // 设置默认时间范围：前期为上个月，后期为本月
+            const now = new Date()
+            const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+            const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+            const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
+            
+            this.searchReq.beforeStartDate = lastMonth
+            this.searchReq.beforeEndDate = lastMonthEnd
+            this.searchReq.afterStartDate = thisMonth
+            this.searchReq.afterEndDate = now
+            
+            fetch('/myUser.do').then(res=>res.json()).then(userInfo=>{
+                this.userCode = userInfo.userName
+                this.listAdList()
+                this.listChannelList()
+                this.listCompanyList()
+            }).catch(err=>{
+                console.error(err)
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            })
+        },
+        methods: {
+            searchFirst: function () {
+                this.pageInfo.page = 1
+                this.search()
+            },
+            search: function () {
+                this.listLoading = true
+                const param = this.buildParam()
+                fetch("/admin/api/decline/analysis" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.declineList = res.data
+                            this.pageInfo = {
+                                page: res.pageIndex,
+                                size: res.pageSize,
+                                total: res.total
+                            }
+                        }
+                        this.listLoading = false
+                    })
+            },
+            exportData: function () {
+                this.exporting = true
+                const param = this.buildParam()
+                fetch("/admin/api/decline/export" + param, {mode: 'cors'})
+                    .then(response => {
+                        const contentDisposition = response.headers.get('content-disposition');
+                        if (contentDisposition) {
+                            const filenameEncode = contentDisposition.substring(contentDisposition.indexOf('filename') + 9);
+                            const filename = decodeURIComponent(filenameEncode)
+                            return response.blob().then(blob => {
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = filename;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                window.URL.revokeObjectURL(url);
+                            });
+                        } else {
+                            throw new Error('无法从响应头中提取文件名');
+                        }
+                    }).then(()=>this.exporting = false)
+            },
+            buildParam: function () {
+                let param = '?page=' + this.pageInfo.page + '&size=' + this.pageInfo.size
+                if (this.searchReq.beforeStartDate) {
+                    param += '&beforeStartDate=' + this.formatDate(this.searchReq.beforeStartDate)
+                }
+                if (this.searchReq.beforeEndDate) {
+                    param += '&beforeEndDate=' + this.formatDate(this.searchReq.beforeEndDate)
+                }
+                if (this.searchReq.afterStartDate) {
+                    param += '&afterStartDate=' + this.formatDate(this.searchReq.afterStartDate)
+                }
+                if (this.searchReq.afterEndDate) {
+                    param += '&afterEndDate=' + this.formatDate(this.searchReq.afterEndDate)
+                }
+                if (this.searchReq.adName) {
+                    param += '&adName=' + this.searchReq.adName
+                }
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+                let channelIds = this.searchReq.channelIdList?.join(',')
+                if (channelIds) {
+                    param += '&channelIds=' + channelIds
+                }
+                param += '&minClickThreshold=' + this.searchReq.minClickThreshold
+                param += '&minConvertThreshold=' + this.searchReq.minConvertThreshold
+                if (this.searchReq.sortVo) {
+                    param += '&column=' + this.searchReq.sortVo.column
+                    param += '&order=' + this.searchReq.sortVo.order
+                }
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+                return param
+            },
+            getUserCode: function () {
+                return this.userCode
+            },
+            clear: function () {
+                this.searchReq = {
+                    minClickThreshold: 50,
+                    minConvertThreshold: 5
+                }
+            },
+            openDetail: function (item) {
+                this.detailVisible = true
+                this.itemDetail = item
+            },
+            formatDate: function (date) {
+                return date.getFullYear() + '-' + (date.getMonth()+1) + '-' + date.getDate()
+            },
+            listAdList: function () {
+                fetch("/admin/api/decline/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listChannelList: function () {
+                fetch("/admin/api/decline/channelList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.channelList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/decline/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+            onSortChange: function (change) {
+                this.searchReq.sortVo = {
+                    column: change.prop,
+                    order: change.order
+                }
+                this.search()
+            },
+            getScoreType: function (score) {
+                if (score >= 50) return 'danger'
+                if (score >= 20) return 'warning'
+                return 'success'
+            },
+            getQualityType: function (quality) {
+                if (quality === '高质量') return 'success'
+                if (quality === '中等质量') return 'warning'
+                return 'danger'
+            },
+            showChart: function () {
+                this.chartVisible = true
+                this.$nextTick(() => {
+                    this.renderChart()
+                })
+            },
+            renderChart: function () {
+                const chartDom = document.getElementById('chartContainer');
+                const myChart = echarts.init(chartDom);
+
+                const adNames = this.declineList.slice(0, 10).map(item => item.adName.length > 10 ? item.adName.substring(0, 10) + '...' : item.adName)
+                const declineScores = this.declineList.slice(0, 10).map(item => item.declineScore)
+                const clickChangeRates = this.declineList.slice(0, 10).map(item => Math.abs(item.clickChangeRate || 0))
+                const convertChangeRates = this.declineList.slice(0, 10).map(item => Math.abs(item.convertChangeRate || 0))
+
+                const option = {
+                    title: {
+                        text: '广告下跌分析 Top 10',
+                        left: 'center'
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'cross'
+                        }
+                    },
+                    legend: {
+                        data: ['下跌评分', '点击变化率', '转化变化率'],
+                        top: 30
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: adNames,
+                        axisLabel: {
+                            rotate: 45
+                        }
+                    },
+                    yAxis: [
+                        {
+                            type: 'value',
+                            name: '下跌评分',
+                            position: 'left'
+                        },
+                        {
+                            type: 'value',
+                            name: '变化率(%)',
+                            position: 'right'
+                        }
+                    ],
+                    series: [
+                        {
+                            name: '下跌评分',
+                            type: 'bar',
+                            data: declineScores,
+                            itemStyle: {
+                                color: '#ff4757'
+                            }
+                        },
+                        {
+                            name: '点击变化率',
+                            type: 'line',
+                            yAxisIndex: 1,
+                            data: clickChangeRates,
+                            itemStyle: {
+                                color: '#ffa502'
+                            }
+                        },
+                        {
+                            name: '转化变化率',
+                            type: 'line',
+                            yAxisIndex: 1,
+                            data: convertChangeRates,
+                            itemStyle: {
+                                color: '#ff6348'
+                            }
+                        }
+                    ]
+                };
+
+                myChart.setOption(option);
+            }
+        }
+    })
+
+</script>
+
+</html>

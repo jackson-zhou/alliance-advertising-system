@@ -1,0 +1,14 @@
+后台: https://ad.e.kuaishou.com/welcome?redirectUrl=https%3A%2F%2Fad.e.kuaishou.com%2F
+
+快分佣RTA: https://docs.qingque.cn/d/home/eZQCTjYBK_vQlhZG21M90hWcB?identityId=1oE1yM8STG0
+
+媒体文档:
+下载类API：https://docs.qingque.cn/d/home/eZQCUW5cBE39_ZlarHp_BWWhP?identityId=CjC4ixjMTQ#section=h.9cnktvm7ek5t
+
+api对接类：
+线索类api：https://docs.qingque.cn/d/home/eZQDnexll3-ebbtlX3xEDvBN3?identityId=CjC4ixjMTQ#section=h.9cnktvm7ek5t
+下载类API：https://docs.qingque.cn/d/home/eZQCUW5cBE39_ZlarHp_BWWhP?identityId=CjC4ixjMTQ#section=h.9cnktvm7ek5t
+
+V1.3 https://docs.qingque.cn/d/home/eZQD18uEA-QPMQKZKZCazHBcr?identityId=1oE2rUlb5gh
+
+RTA: https://ssp-debug.test.gifshow.com/adx-test-platform/index.html#/docs/rtb/rta-v1.7.html

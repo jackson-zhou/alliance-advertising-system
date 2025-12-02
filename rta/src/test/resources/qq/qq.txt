@@ -1,0 +1,4 @@
+点击: https://datanexus.qq.com/doc/develop/guider/interface/conversion/ad_track_click
+回传: https://datanexus.qq.com/doc/develop/guider/interface/conversion/trackingcgi_api_app
+后台: https://ad.qq.com/
+https://datanexus.qq.com/web/monitor/conversion

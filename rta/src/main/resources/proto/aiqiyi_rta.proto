@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package com.lwz.ads.gen;
+
+message Request {
+  int32 os = 1; // 1-ios，2-安卓
+  string oaid = 2; // 设备 oaid,传原值或原值直接md5 加密
+  string imei = 3; // 设备 imei,传原值或原值直接md5 加密
+  string idfa = 4; // 设备 idfa,传原值或原值直接md5 加密
+  string current_caid = 5; // 当前 caid
+  string current_caid_version = 6; // 当前caid 版本
+  string last_caid = 7; // 上一版本 caid
+  string last_caid_version = 8; // 上一版本caid 版本
+}
+
+message Response {
+  int32 type = 1; // 0-不投放 1-投放
+  repeated string rta_ids = 2; // 如果投放, 返回投放的策略id组
+}

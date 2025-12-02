@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>财务报表</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+
+</head>
+<body>
+
+<div id="app">
+    <el-container>
+        <el-container>
+            <el-main>
+
+                <el-row>
+                    <el-col :offset="10" :span="4">
+                        <el-date-picker v-model="searchReq.year"
+                                        type="year"
+                                        @change="searchMonth"
+                                        placeholder="选择年">
+                        </el-date-picker>
+                    </el-col>
+                </el-row>
+
+                <el-col v-for="(item, index) in monthFinance" :span="6" :offset="index%3===0?2:1" style="margin-top: 30px">
+
+                    <el-card shadow="hover" style="padding-bottom: 20px; height: 200px">
+
+                        <div slot="header">
+                            <span style="font-size: 20px; font-weight: bolder">{{index+1}}月</span>
+                            <el-button type="text" @click="openAdFinance(index+1)" style="float: right; padding: 3px 0">展开</el-button>
+                        </div>
+
+                        <div v-if="item">
+                            <div style="text-align: center">
+                                <span>结算率：</span>
+                                <span style="font-size: 40px">{{item.settleRate}}%</span>
+                            </div>
+                            <el-col :span="12">
+                                <span>总收入：{{item.income}}</span>
+                            </el-col>
+                            <el-col :span="12">
+                                <span>实际收入：{{item.actualIncome}}</span>
+                            </el-col>
+                            <el-col :span="12">
+                                <span>总支出：{{item.expend}}</span>
+                            </el-col>
+                            <el-col :span="12">
+                                <span>实际支出：{{item.actualExpend}}</span>
+                            </el-col>
+                            <el-col :span="12">
+                                <span>总毛利：{{item.profit}}</span>
+                            </el-col>
+                            <el-col :span="12">
+                                <span>实际毛利：{{item.actualProfit}}</span>
+                            </el-col>
+                        </div>
+                    </el-card>
+                </el-col>
+
+                <el-dialog title="广告对账" :visible.sync="adFinanceDialog" width="80%" @closed="closeAdFinance">
+
+                    <el-form :inline="true" :model="searchReq" size="mini">
+                        <el-form-item label="广告主">
+                            <el-select v-model="searchReq.companyIdList" placeholder="广告主" multiple filterable style="width: 150px">
+                                <el-option v-for="company in companyList"
+                                           :key="company.id"
+                                           :value="company.id"
+                                           :label="company.id + '-' + company.companyName">
+                                </el-option>
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item label="广告">
+                            <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable style="width: 150px">
+                                <el-option v-for="ad in adList"
+                                           :key="ad.id"
+                                           :value="ad.id"
+                                           :label="ad.id + '-' + ad.adName">
+                                    <span style="float: left">{{ad.id+'-'+ad.adName}}</span>
+                                    <i v-if="ad.traceStatus" class="el-icon-success" style="color: #67C23A"></i>
+                                    <i v-else class="el-icon-error" style="color: #F56C6C"></i>
+                                </el-option>
+                            </el-select>
+                        </el-form-item>
+                        <el-form-item label="联系人">
+                            <el-input v-model="searchReq.contactName" size="mini" placeholder="联系人" style="width: 150px"></el-input>
+                        </el-form-item>
+                        <el-form-item>
+                            <el-button  size="mini" @click="searchAd" type="primary">查询</el-button>
+                            <el-button size="mini" @click="clearAd">清空</el-button>
+                        </el-form-item>
+                    </el-form>
+
+                    <el-table
+                            :data="adFinanceList"
+                            row-key="id"
+                            border
+                            highlight-current-row
+                            size="mini"
+                            style="width: 100%">
+                        <el-table-column
+                                type="index"
+                                width="50">
+                        </el-table-column>
+                        <el-table-column
+                                prop="month"
+                                label="日期"
+                                width="100">
+                        </el-table-column>
+                        <el-table-column
+                                prop="companyId"
+                                label="广告主"
+                                width="60">
+                        </el-table-column>
+                        <el-table-column
+                                prop="companyName"
+                                label="广告主"
+                                width="100">
+                        </el-table-column>
+                        <el-table-column
+                                prop="adId"
+                                label="广告ID"
+                                width="60">
+                        </el-table-column>
+                        <el-table-column
+                                prop="adName"
+                                label="广告名"
+                                width="200">
+                        </el-table-column>
+                        <el-table-column
+                                prop="convertSum"
+                                label="转化"
+                                width="70">
+                        </el-table-column>
+                        <el-table-column
+                                prop="inPrice"
+                                label="单价"
+                                width="70">
+                        </el-table-column>
+                        <el-table-column
+                                prop="income"
+                                label="收入"
+                                sortable
+                                width="80">
+                        </el-table-column>
+
+                        <el-table-column
+                                label="实际转化"
+                                width="100">
+                            <template slot-scope="scope">
+                                <el-input-number v-model="scope.row.actualConvert" :controls="false" size="small" style="width: 95%"></el-input-number>
+                            </template>
+                        </el-table-column>
+                        <el-table-column
+                                label="实际单价"
+                                width="100">
+                            <template slot-scope="scope">
+                                <el-input-number v-model="scope.row.actualPrice" :controls="false" size="small" style="width: 95%"></el-input-number>
+                            </template>
+                        </el-table-column>
+                        <el-table-column
+                                prop="actualIncome"
+                                label="实际收入"
+                                sortable
+                                width="100">
+                        </el-table-column>
+
+                        <el-table-column
+                                prop="contactName"
+                                label="联系人"
+                                width="80">
+                        </el-table-column>
+
+                        <el-table-column
+                                label="状态"
+                                width="120">
+                            <template slot-scope="scope">
+                                <el-tag :type=" (scope.row.status & 1) === 1 ? 'success' : 'danger' " effect="dark" size="small">
+                                    {{ (scope.row.status & 1) === 1 ? '广告已对账' : '广告未对账' }}
+                                </el-tag>
+                                <el-tag :type=" (scope.row.status & 2) === 2 ? 'success' : 'danger' " effect="dark" size="small">
+                                    {{ (scope.row.status & 2) === 2 ? '媒体已对账' : '媒体未对账' }}
+                                </el-tag>
+                            </template>
+                        </el-table-column>
+
+                        <el-table-column label="操作">
+                            <template slot-scope="scope">
+                                <el-popconfirm title="确认保存对账吗？" @confirm="saveAdFinance(scope.row)" placement="top">
+                                    <el-button size="mini" type="primary" slot="reference">
+                                        确认对账
+                                    </el-button>
+                                </el-popconfirm>
+                                <el-button size="mini" @click="openChannelFinance(scope.row.adId)">
+                                    展开
+                                </el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+
+                    <div slot="footer" class="dialog-footer">
+                        <el-button size="medium" @click="adFinanceDialog=false">关 闭</el-button>
+                    </div>
+                </el-dialog>
+
+                <el-dialog title="媒体对账" :visible.sync="channelFinanceDialog" width="80%" @closed="closeChannelFinance">
+
+                    <el-table
+                            :data="channelFinanceList"
+                            row-key="id"
+                            border
+                            highlight-current-row
+                            size="mini"
+                            style="width: 100%">
+                        <el-table-column
+                                type="index"
+                                width="50">
+                        </el-table-column>
+                        <el-table-column
+                                prop="month"
+                                label="日期"
+                                width="100">
+                        </el-table-column>
+                        <el-table-column
+                                prop="adId"
+                                label="广告ID"
+                                width="60">
+                        </el-table-column>
+                        <el-table-column
+                                prop="adName"
+                                label="广告名"
+                                width="150">
+                        </el-table-column>
+                        <el-table-column
+                                prop="channelId"
+                                label="媒体ID"
+                                width="60">
+                        </el-table-column>
+                        <el-table-column
+                                prop="channelName"
+                                label="媒体名"
+                                width="150">
+                        </el-table-column>
+                        <el-table-column
+                                prop="convertSum"
+                                label="转化"
+                                width="70">
+                        </el-table-column>
+                        <el-table-column
+                                prop="outPrice"
+                                label="单价"
+                                width="70">
+                        </el-table-column>
+                        <el-table-column
+                                prop="expend"
+                                label="支出"
+                                sortable
+                                width="80">
+                        </el-table-column>
+
+                        <el-table-column
+                                label="实际转化"
+                                width="100">
+                            <template slot-scope="scope">
+                                <el-input-number v-model="scope.row.actualConvert" :controls="false" size="small" style="width: 95%"></el-input-number>
+                            </template>
+                        </el-table-column>
+                        <el-table-column
+                                label="实际单价"
+                                width="100">
+                            <template slot-scope="scope">
+                                <el-input-number v-model="scope.row.actualPrice" :controls="false" size="small" style="width: 95%"></el-input-number>
+                            </template>
+                        </el-table-column>
+                        <el-table-column
+                                prop="actualExpend"
+                                label="实际支出"
+                                sortable
+                                width="100">
+                        </el-table-column>
+
+                        <el-table-column
+                                prop="contactName"
+                                label="联系人"
+                                width="80">
+                        </el-table-column>
+
+                        <el-table-column
+                                label="状态"
+                                width="120">
+                            <template slot-scope="scope">
+                                <el-tag :type=" (scope.row.status & 1) === 1 ? 'success' : 'danger'" effect="dark" size="small">
+                                    {{ (scope.row.status & 1) === 1 ? '媒体已对账' : '媒体未对账' }}
+                                </el-tag>
+                            </template>
+                        </el-table-column>
+
+                        <el-table-column label="操作">
+                            <template slot-scope="scope">
+                                <el-popconfirm title="确认保存对账吗？" @confirm="saveChannelFinance(scope.row)" placement="top">
+                                    <el-button size="mini" type="primary" slot="reference">
+                                        确认对账
+                                    </el-button>
+                                </el-popconfirm>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+
+                    <div slot="footer" class="dialog-footer">
+                        <el-button size="medium" @click="channelFinanceDialog=false">关 闭</el-button>
+                    </div>
+                </el-dialog>
+
+                <el-dialog title="密码校验" :visible.sync="checkPwd" width="25%" center
+                           :close-on-click-modal="false" :close-on-press-escape="false" :show-close="false">
+                    <el-input v-model="pwd" size="medium" ref="pwdInput" style="width: 75%" show-password @keyup.enter.native="doCheckPwd"></el-input>
+                    <el-button size="medium" type="primary" @click="doCheckPwd">提交</el-button>
+                </el-dialog>
+
+            </el-main>
+        </el-container>
+    </el-container>
+</div>
+
+</body>
+
+<script>
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                searchReq: {
+                    year: new Date(),
+                    month: null,
+                    adId: null,
+                    contactName: null,
+                    companyIdList: [],
+                    adIdList: [],
+                },
+                monthFinance: [],
+                adFinanceDialog: false,
+                channelFinanceDialog: false,
+                adFinanceList: [],
+                channelFinanceList: [],
+                checkPwd: false,
+                checkCallback: null,
+                token: null,
+                pwd: null,
+                companyList: [],
+                adList: [],
+            }
+        },
+        mounted: function () {
+            if (window.location.href.indexOf('localhost:8080') > 0 && window.parent && typeof window.parent.$ !== 'function') {
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            }
+            this.searchMonth()
+            this.listCompanyList()
+            this.listAdList()
+            window.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    this.searchMonth()
+                }
+            })
+        },
+        methods: {
+            searchMonth: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/finance/monthFinance" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 403) {
+                            this.checkPwd = true
+                            this.checkCallback = this.searchMonth
+                            this.$message.error(res.msg)
+                            this.$nextTick(() => {
+                                this.$refs.pwdInput.focus()
+                            })
+                            return
+                        }
+                        if (res.code === 0 && res.data) {
+                            this.monthFinance = res.data
+                        } else {
+                            this.monthFinance = [null, null, null, null, null, null, null, null, null, null, null, null]
+                        }
+                    })
+            },
+            searchAd: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/finance/listAdFinance" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 403) {
+                            this.checkPwd = true
+                            this.checkCallback = this.searchAd
+                            this.$message.error(res.msg)
+                            this.$nextTick(() => {
+                                this.$refs.pwdInput.focus()
+                            })
+                            return
+                        }
+                        if (res.code === 0 && res.data) {
+                            this.adFinanceList = res.data
+                        } else {
+                            this.adFinanceList = []
+                        }
+                    })
+            },
+            searchChannel: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/finance/listChannelFinance" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 403) {
+                            this.checkPwd = true
+                            this.checkCallback = this.searchChannel
+                            this.$message.error(res.msg)
+                            this.$nextTick(() => {
+                                this.$refs.pwdInput.focus()
+                            })
+                            return
+                        }
+                        if (res.code === 0 && res.data) {
+                            this.channelFinanceList = res.data
+                        } else {
+                            this.channelFinanceList = []
+                        }
+                    })
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = '?year=' + this.searchReq.year.getFullYear()
+                if (this.searchReq.month) {
+                    param += '&month=' + this.searchReq.month
+                }
+                if (this.searchReq.adId) {
+                    param += '&adId=' + this.searchReq.adId
+                }
+                if (this.searchReq.contactName) {
+                    param += '&contactName=' + this.searchReq.contactName
+                }
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+                if (this.token) {
+                    param += '&token=' + this.token
+                }
+                return param
+            },
+            getUserCode: function () {
+                if (window.parent && typeof window.parent.$ === 'function') {
+                    const userCode = window.parent.$('#page-wrapper > div.row.border-bottom > nav > ul > li:nth-child(1) > a > span:nth-child(1) > strong')
+                    if (userCode) {
+                        return userCode.text()
+                    }
+                }
+                return null
+            },
+            listAdList: function () {
+                fetch("/admin/api/report/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/report/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+            openAdFinance: function (month) {
+                this.adFinanceDialog = true
+                this.searchReq.month = month
+                this.searchAd()
+            },
+            closeAdFinance: function () {
+                this.searchReq.month = null
+                this.adFinanceList = []
+                this.searchReq.contactName = null
+                this.searchReq.adIdList = []
+                this.searchReq.companyIdList = []
+                this.searchMonth()
+            },
+            clearAd: function () {
+                this.searchReq.contactName = null
+                this.searchReq.adIdList = []
+                this.searchReq.companyIdList = []
+                this.searchAd()
+            },
+            openChannelFinance: function (adId) {
+                this.channelFinanceDialog=true
+                this.searchReq.adId = adId
+                this.searchChannel()
+            },
+            closeChannelFinance: function () {
+                this.searchReq.adId = null
+                this.channelFinanceList = []
+                this.searchAd()
+            },
+            saveAdFinance: function (row) {
+                console.log('saveAdFinance:', row)
+                fetch("/admin/api/finance/saveAdFinance?userCode=" + this.getUserCode(), {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(row),
+                }).then(res => res.json()).then(res => {
+                    if (res.code === 0) {
+                        this.searchAd()
+                        this.$message.success('保存成功')
+                    } else {
+                        this.$message.error(res.msg)
+                    }
+                })
+            },
+            saveChannelFinance: function (row) {
+                console.log('saveChannelFinance:', row)
+                fetch("/admin/api/finance/saveChannelFinance?userCode=" + this.getUserCode(), {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(row),
+                }).then(res => res.json()).then(res => {
+                    if (res.code === 0) {
+                        this.searchChannel()
+                        this.$message.success('保存成功')
+                    } else {
+                        this.$message.error(res.msg)
+                    }
+                })
+            },
+            doCheckPwd: function () {
+                fetch("/admin/api/finance/validate?userCode=" + this.getUserCode() + '&code=' + this.pwd, {
+                    method: 'POST',
+                    mode: 'cors',
+                }).then(res => res.json()).then(res => {
+                    this.pwd = null
+                    if (res.code === 0) {
+                        this.checkPwd = false
+                        this.token = res.data
+                        if (this.checkCallback) {
+                            this.checkCallback()
+                            this.checkCallback = null
+                        }
+                    } else {
+                        this.$message.error(res.msg)
+                    }
+                })
+            },
+        }
+    })
+
+</script>
+
+</html>

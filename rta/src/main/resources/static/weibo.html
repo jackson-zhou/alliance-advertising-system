@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Weibo</title>
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+</head>
+<body>
+
+<div id="app">
+    <el-container>
+        <el-main>
+            <el-form :inline="true" :model="searchReq" size="medium">
+                <el-form-item>
+                    <el-button size="medium" @click="searchFirst" type="primary" :loading="searching">查询</el-button>
+                    <el-button size="medium" @click="searchNext" type="success" :loading="searching">下一页</el-button>
+                </el-form-item>
+            </el-form>
+            <el-table id="budgetTable"
+                      :data="budgetList"
+                      row-key="fid"
+                      max-height="1000"
+                      border
+                      highlight-current-row
+                      size="mini"
+                      style="width: 100%">
+
+                <el-table-column
+                        prop="fid"
+                        label="任务ID"
+                        width="60">
+                </el-table-column>
+                <el-table-column
+                        prop="taskName"
+                        label="任务名"
+                        width="220">
+                </el-table-column>
+                <el-table-column
+                        prop="status"
+                        label="状态"
+                        width="60">
+                    <template slot-scope="scope">
+                        <span>{{scope.row.status==1?'开启':scope.row.status==2?'关闭':''}}</span>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="productName"
+                        label="产品名"
+                        width="90">
+                </el-table-column>
+                <el-table-column
+                        prop="pkgName"
+                        label="app包名"
+                        width="150">
+                </el-table-column>
+                <el-table-column
+                        prop="appUrl"
+                        label="app下载地址"
+                        width="110">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content" style="width: 500px;">{{scope.row.appUrl}}</div>
+                            <el-button type="success" size="mini" @click="doCopy(scope.row.appUrl)">复制链接</el-button>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="taskType"
+                        label="任务类型"
+                        width="80">
+                    <template slot-scope="scope">
+                        <span>{{scope.row.taskType==1?'APP拉活':scope.row.taskType==2?'APP拉新':scope.row.taskType==3?'APP内下单':''}}</span>
+                    </template>
+                </el-table-column>
+
+                <el-table-column
+                        prop="settleType"
+                        label="结算类型"
+                        width="80">
+                    <template slot-scope="scope">
+                        <span>{{scope.row.settleType==1?'激活':scope.row.settleType==2?'下单':scope.row.settleType==3?'注册':scope.row.settleType==4?'付费':scope.row.settleType==7?'次留':scope.row.settleType==8?'唤醒':''}}</span>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="budgetOrderLimit"
+                        label="每日上限"
+                        width="80">
+                </el-table-column>
+                <el-table-column
+                        prop="price"
+                        label="价格"
+                        width="80">
+                    <template slot-scope="scope">
+                        <span>{{scope.row.price/100}}</span>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="directional"
+                        label="定向要求"
+                        width="300">
+                </el-table-column>
+                <el-table-column
+                        prop="remark"
+                        label="备注"
+                        width="200">
+                </el-table-column>
+
+                <el-table-column
+                        prop="isRta"
+                        label="RTA"
+                        width="60">
+                    <template slot-scope="scope">
+                        <span>{{scope.row.isRta==1?'是':'否'}}</span>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="rtaUrl"
+                        label="RTA地址"
+                        width="110">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content" style="width: 500px;">{{scope.row.rtaUrl}}</div>
+                            <el-button type="success" size="mini" @click="doCopy(scope.row.rtaUrl)">复制链接</el-button>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>
+
+                <!--<el-table-column
+                        prop="deeplink"
+                        label="deeplink地址"
+                        width="110">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content" style="width: 500px;">{{scope.row.deeplink}}</div>
+                            <el-button type="success" size="mini" @click="doCopy(scope.row.deeplink)">复制链接</el-button>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>-->
+
+                <el-table-column
+                        prop="impUrls"
+                        label="曝光监测地址"
+                        width="110">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content" style="width: 500px;">{{scope.row.impUrls}}</div>
+                            <el-button type="success" size="mini" @click="doCopy(scope.row.impUrls)">复制链接</el-button>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                        prop="clkUrls"
+                        label="点击监测地址"
+                        width="110">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content" style="width: 500px;">{{scope.row.clkUrls}}</div>
+                            <el-button type="success" size="mini" @click="doCopy(scope.row.clkUrls)">复制链接</el-button>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>
+
+            </el-table>
+        </el-main>
+    </el-container>
+</div>
+
+<script>
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                pageNum: 1,
+                budgetList: [],
+            }
+        },
+        mounted: function () {
+            if (window.location.href.indexOf('localhost:8080') > 0 && window.parent && typeof window.parent.$ !== 'function') {
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            }
+            this.search()
+        },
+        methods: {
+            search: function () {
+                fetch('/admin/api/budgetList?pageNum=' + this.pageNum)
+                    .then(res=>res.json())
+                    .then(res=>{
+                        if (res.code === 0) {
+                            this.budgetList = res.data
+                        }
+                    })
+            },
+            searchFirst: function ( ) {
+                this.pageNum = 1
+                this.search()
+            },
+            searchNext: function () {
+                this.pageNum += 1
+                this.search()
+            },
+            doCopy: function (text) {
+                navigator.clipboard.writeText(text)
+                    .then(()=>this.$message({message: '复制成功', type: 'success'}))
+                    .catch(err=>this.$message.error('复制失败: '+err))
+            },
+        }
+    })
+</script>
+
+</body>
+</html>

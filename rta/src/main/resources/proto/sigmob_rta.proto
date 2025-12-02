@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package com.lwz.ads.gen;
+
+// Sigmob RTA 响应消息
+message SigmobRtaResponse {
+  bool matched = 1;          // 是否匹配：true表示匹配，false表示不匹配
+  repeated string labels = 2; // 标签列表
+}

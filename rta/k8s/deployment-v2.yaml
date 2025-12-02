@@ -1,0 +1,167 @@
+# Deployment v2 配置模板
+# 用于蓝绿部署的新版本部署
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ads-rta-v2
+  namespace: default
+  labels:
+    app: ads-rta-v2
+    version: v2
+spec:
+  replicas: 0  # 初始为0，逐步增加
+  minReadySeconds: 20
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: ads-rta-v2
+  strategy:
+    rollingUpdate:
+      maxSurge: 2
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ads-rta-v2
+        version: v2
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: tke.cloud.tencent.com/nodepool-id
+                operator: In
+                values:
+                - np-jb26eosf
+            weight: 100
+          - preference:
+              matchExpressions:
+              - key: tke.cloud.tencent.com/nodepool-id
+                operator: In
+                values:
+                - np-n1776pzv
+            weight: 50
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - ads-rta-v2
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - ads-rta-v2
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: ads-rta
+        image: ${DOCKER_REGISTRY}/ad-delivery:VERSION_PLACEHOLDER  # 替换为实际版本和镜像仓库地址
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 9988
+          name: http
+          protocol: TCP
+        env:
+        - name: JAVA_TOOL_OPTIONS
+        - name: JAVA_OPTS
+          value: -XX:+UseContainerSupport -XX:MaxRAMPercentage=80.0 -XX:InitialRAMPercentage=60.0 -Xss512k -XX:MetaspaceSize=256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintCommandLineFlags -XX:-OmitStackTraceInFastThrow -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/java/dump/ -XX:ErrorFile=/data/java/error/ads_error_%p.log
+        - name: SPRING_DATASOURCE_URL
+          valueFrom:
+            secretKeyRef:
+              key: DB_URL
+              name: ads-rta-secret
+              optional: false
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              key: DB_USERNAME
+              name: ads-rta-secret
+              optional: false
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: DB_PASSWORD
+              name: ads-rta-secret
+              optional: false
+        - name: SPRING_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: SPRING_REDIS_PASSWORD
+              name: ads-rta-secret
+              optional: false
+        envFrom:
+        - configMapRef:
+            name: ads-rta-config
+        - secretRef:
+            name: ads-rta-secret
+        resources:
+          limits:
+            cpu: "3"
+            memory: 4000Mi
+          requests:
+            cpu: "2"
+            memory: 3000Mi
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - sleep 10
+        volumeMounts:
+        - mountPath: /data/log
+          name: logs
+      - name: fluent-bit
+        image: ${DOCKER_REGISTRY}/fluent-bit:4.0.9-amd64  # 替换为实际镜像仓库地址
+        imagePullPolicy: IfNotPresent
+        args:
+        - -c
+        - /fluent-bit/etc/fluent-bit.conf
+        env:
+        - name: JAVA_TOOL_OPTIONS
+        envFrom:
+        - secretRef:
+            name: cos-cred
+        resources:
+          limits:
+            cpu: 200m
+            memory: 512Mi
+          requests:
+            cpu: 50m
+            memory: 256Mi
+        volumeMounts:
+        - mountPath: /data/log
+          name: logs
+        - mountPath: /fluent-bit/state
+          name: fb-state
+        - mountPath: /fluent-bit/etc
+          name: fb-config
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+      - name: regcred
+      restartPolicy: Always
+      terminationGracePeriodSeconds: 5
+      volumes:
+      - name: logs
+        emptyDir: {}
+      - name: fb-state
+        emptyDir: {}
+      - name: fb-config
+        configMap:
+          name: fluent-bit-config
+          items:
+          - key: fluent-bit.conf
+            path: fluent-bit.conf
+
+

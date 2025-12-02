@@ -1,0 +1,93 @@
+================================================================================
+                        广告管理系统 - API路由文档
+================================================================================
+
+📱 主要功能页面
+--------------------------------------------------------------------------------
+首页                http://localhost:8080/
+登录页面            http://localhost:8080/login.html
+
+📊 管理功能（新RESTful路由）
+--------------------------------------------------------------------------------
+广告主管理          http://localhost:8080/company
+媒体管理            http://localhost:8080/channel
+广告投放管理        http://localhost:8080/ad-promotion
+转化记录管理        http://localhost:8080/convert-record
+点击记录管理        http://localhost:8080/click-record
+
+📈 报表统计
+--------------------------------------------------------------------------------
+广告报表            http://localhost:8080/original/admin/adReport
+媒体报表            http://localhost:8080/original/admin/adReportOpen
+RTA监控             http://localhost:8080/original/admin/rtaStat
+财务报表            http://localhost:8080/admin/financeReport.html
+点击统计            http://localhost:8080/admin/clickStat.html
+转化统计            http://localhost:8080/admin/convertStat.html
+点击记录            http://localhost:8080/admin/clickRecord.html
+转化记录（新）      http://localhost:8080/convert-record
+广告衰退分析        http://localhost:8080/admin/adDeclineAnalysis.html
+
+================================================================================
+                            RESTful API 接口
+================================================================================
+
+📍 广告主（Company）API
+--------------------------------------------------------------------------------
+GET  /company/api/list          获取广告主列表
+POST /company/api/add           新增广告主
+POST /company/api/update        更新广告主
+POST /company/api/delete        删除广告主
+POST /company/api/copy          复制广告主
+GET  /company/api/options       获取广告主下拉选项
+
+📍 媒体（Channel）API
+--------------------------------------------------------------------------------
+GET  /channel/api/list          获取媒体列表
+POST /channel/api/add           新增媒体
+POST /channel/api/update        更新媒体
+POST /channel/api/delete        删除媒体
+POST /channel/api/copy          复制媒体
+GET  /channel/api/options       获取媒体下拉选项
+
+📍 广告投放（Promotion）API
+--------------------------------------------------------------------------------
+POST /api/promotion/edit        编辑广告投放
+
+📍 转化记录（Convert Record）API
+--------------------------------------------------------------------------------
+GET  /convert-record/api/list   获取转化记录列表
+GET  /convert-record/api/export 导出转化记录
+
+📍 报表（Report）API
+--------------------------------------------------------------------------------
+GET  /admin/api/report/adReport             广告报表数据
+GET  /admin/api/report/adReportOpen         媒体报表数据
+GET  /admin/api/report/adReportExport       导出广告报表
+GET  /admin/api/report/adReportOpenExport   导出媒体报表
+GET  /admin/api/report/adList               广告下拉列表
+GET  /admin/api/report/channelList          媒体下拉列表
+GET  /admin/api/report/companyList          广告主下拉列表
+
+📍 RTA监控 API
+--------------------------------------------------------------------------------
+GET  /admin/api/rta/chart                   RTA监控图表数据
+
+📍 图表（Chart）API
+--------------------------------------------------------------------------------
+GET  /admin/api/chart/convertChart          转化趋势图表
+GET  /admin/api/chart/adChart               广告数据图表
+
+📍 其他 API
+--------------------------------------------------------------------------------
+GET  /admin/api/user/current                获取当前用户信息
+GET  /admin/api/autoUrl                     URL自动转换
+
+================================================================================
+                            系统管理
+================================================================================
+系统健康检查        http://localhost:8080/actuator/health
+H2数据库控制台      http://localhost:8080/h2-console
+
+================================================================================
+注意：旧的 /cgAutoListController.do 路由已废弃，请使用新的RESTful路由
+================================================================================

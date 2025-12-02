@@ -1,0 +1,138 @@
+syntax = "proto3";
+option java_package = "com.lwz.ads.gen";
+
+// Bilibili RTA 请求消息
+message BilibiliRtaRequest {
+  // 此请求的唯一id
+  string request_id = 1;
+
+  // 请求账户id
+  repeated int64 account_ids = 2;
+
+  // 设备信息
+  Device device = 3;
+
+  // 账号信息
+  repeated AccountInfo account_infos = 4;
+}
+
+// 设备信息
+message Device {
+  // 设备类型
+  OsType os_type = 1;
+
+  // IOS6.0及以上的 idfaMd5 值号
+  string idfa_md5 = 2;
+
+  // 安卓设备的imei号的md5值
+  string imei_md5 = 3;
+
+  // oaid Md5 值
+  string oaid_md5 = 4;
+
+  // 系统冷启时间（客户端上报）
+  string boot_time = 5;
+  
+  // 系统最近更新时间（客户端上报）
+  string update_time = 6;
+  
+  // 设备终端ip
+  string ip = 7;
+
+  string caid = 8;
+
+  string ua = 9;
+  
+  // 系统初始化时间（客户端上报）
+  string initial_time = 10;
+  
+  // 操作系统版本号
+  string osv = 11;
+  
+  // 设备型号
+  string model = 12;
+}
+
+// 账号信息
+message AccountInfo {
+  // 账号ID
+  uint64 account_id = 1;
+  
+  // 实验ID，0为默认无效值
+  uint32 exp_id = 2;
+}
+
+// 设备类型
+enum OsType {
+  // 非安卓苹果系统
+  UNKNOWN = 0;
+
+  // 安卓系统
+  ANDROID = 1;
+
+  // 苹果系统
+  IOS = 2;
+}
+
+// Bilibili RTA 响应消息
+message BilibiliRtaResponse {
+  // 对应Request中的request_id
+  string request_id = 1;
+
+  // 全部参与竞价，全部不参与竞价，部分不参与竞价
+  StatusCode status_code = 2;
+
+  // 如果是部分参竞，需要填写不参竞的账号对象
+  repeated UserInfo user_infos = 3;
+
+  // 对参竞账号补充信息，如给出价信息和sku商品信息等
+  repeated UserInfo bid_user_info = 4;
+  
+  // B站会首先做URLEncoding替换监测链接中的`__RTA_REQUEST_EXTRA__` 宏参数
+  string rta_request_extra = 6;
+}
+
+// 竞价状态
+enum StatusCode {
+  // 全部参与竞价
+  ALL_YES = 0;
+
+  // 全部不参与竞价
+  ALL_NO = 1;
+
+  // 部分参与竞价
+  NOT_ALL = 2;
+}
+
+// 有限制参竞的账户信息
+message UserInfo {
+  // 账号id
+  int64 account_id = 1;
+
+  // cpc竞价系数，如：[{"account_id":1,"rta_bid_ratio":2}] 表示在账号1下的广告参竞时，以投放端(cpc出价*2)元要这个流量 
+  double rta_bid_ratio = 2;
+
+  // cpc出价，单位为分，如：[{"account_id":1,"adv_price":300}] 表示在账号1下的广告参竞时，以3元cpc出价要这个流量
+  double adv_price = 3;
+  
+  // dpa商品id列表
+  repeated string sku_id_list = 4;
+
+  // ocpx优化数组
+  repeated OcpxInfo ocpx_infos = 5;
+
+  // 客户自定义账号标签
+  int64 rta_user_tag = 6;
+}
+
+// OCPX信息
+message OcpxInfo {
+  // ocpx优化目标
+  int32 ocpx_type = 1;
+
+  // cpa出价，单位为分
+  double cpa_price = 2;
+
+  // cpa出价系数，范围0.5~2
+  double cpa_ratio = 3;
+}

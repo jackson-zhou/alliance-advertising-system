@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Click</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+
+    <script src="chart/echarts.js"></script>
+
+</head>
+<body>
+
+<div id="app">
+<el-container>
+    <el-main>
+
+        <el-form :inline="true" :model="searchReq" size="mini">
+            <el-form-item label="时间">
+                <el-select v-model="searchReq.hours" placeholder="时间" style="width: 150px">
+                    <el-option key="1" :value="1" label="1小时内"></el-option>
+                    <el-option key="3" :value="3" label="3小时内"></el-option>
+                    <el-option key="6" :value="6" label="6小时内"></el-option>
+                    <el-option key="12" :value="12" label="12小时内"></el-option>
+                    <el-option key="24" :value="24" label="24小时内"></el-option>
+                </el-select>
+            </el-form-item>
+<!--            <el-form-item label="开始时间">-->
+<!--                <el-date-picker v-model="searchReq.beginTime" placeholder="开始时间" type="datetime" style="width: 150px"></el-date-picker>-->
+<!--            </el-form-item>-->
+<!--            <el-form-item label="结束时间">-->
+<!--                <el-date-picker v-model="searchReq.endTime" placeholder="结束时间" type="datetime" style="width: 150px"></el-date-picker>-->
+<!--            </el-form-item>-->
+            <el-form-item label="广告">
+                <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable reserve-keyword style="width: 150px">
+                    <el-option v-for="ad in adList"
+                               :key="ad.id"
+                               :value="ad.id"
+                               :label="ad.id + '-' + ad.adName">
+                        <span style="float: left">{{ad.id+'-'+ad.adName}}</span>
+                        <i v-if="ad.traceStatus" class="el-icon-success" style="color: #67C23A"></i>
+                        <i v-else class="el-icon-error" style="color: #F56C6C"></i>
+                    </el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="渠道">
+                <el-select v-model="searchReq.channelIdList" placeholder="渠道" multiple filterable reserve-keyword style="width: 150px">
+                    <el-option v-for="channel in channelList"
+                               :key="channel.id"
+                               :value="channel.id"
+                               :label="channel.id + '-' + channel.channelName">
+                    </el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="Top N">
+                <el-input-number v-model="searchReq.topN" :min="5" :max="50" size="mini" style="width: 100px"></el-input-number>
+            </el-form-item>
+            <el-form-item>
+                <el-button  size="mini" @click="search" type="primary" :loading="searching">
+                    查询
+                </el-button>
+                <el-button size="mini" @click="clear">清空</el-button>
+            </el-form-item>
+        </el-form>
+
+    </el-main>
+</el-container>
+</div>
+
+<div style="display: flex">
+    <div id="countChart" style="padding-left:10px;width:800px;height:400px;"></div>
+    <div id="timeChart" style="padding-left:10px;width:800px;height:400px;"></div>
+</div>
+<div style="display: flex">
+    <div id="delayChart" style="padding-left:10px;width:800px;height:400px;"></div>
+    <div id="successChart" style="padding-left:10px;width:800px;height:400px;"></div>
+</div>
+<div style="display: flex">
+    <div id="limitChart" style="padding-left:10px;width:800px;height:400px;"></div>
+    <div id="topClickChart" style="padding-left:10px;width:800px;height:400px;"></div>
+</div>
+<div style="display: flex">
+    <div id="topLimitChart" style="padding-left:10px;width:800px;height:400px;"></div>
+</div>
+
+<script>
+    const countChart = echarts.init(document.getElementById('countChart'));
+    const timeChart = echarts.init(document.getElementById('timeChart'));
+    const delayChart = echarts.init(document.getElementById('delayChart'));
+    const successChart = echarts.init(document.getElementById('successChart'));
+    const limitChart = echarts.init(document.getElementById('limitChart'));
+    const topClickChart = echarts.init(document.getElementById('topClickChart'));
+    const topLimitChart = echarts.init(document.getElementById('topLimitChart'));
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                searchReq: {
+                    hours: 1,
+                    beginTime: null,
+                    endTime: null,
+                    adIdList:[],
+                    channelIdList:[],
+                    companyIdList:[],
+                    topN: 10,
+                },
+                duration: 1,
+                clickCounts: [],
+                clickTimes: [],
+                clickDelays: [],
+                clickSuccess: [],
+                clickLimits: [],
+                topClickAds: [],
+                topLimitAds: [],
+                adList: [],
+                channelList: [],
+                companyList: [],
+                searching: false,
+            }
+        },
+        mounted: function () {
+            if (window.location.href.indexOf('admin.inteyun.cn') > 0 && window.parent && typeof window.parent.$ !== 'function') {
+                window.location.href = 'http://admin.inteyun.cn/loginController.do?normalMode'
+            }
+            if (window.location.href.indexOf('ads.inteyun.cn') > 0) {
+                window.location.href = 'http://admin.inteyun.cn/loginController.do?normalMode'
+            }
+
+            this.search()
+            this.listAdList()
+            this.listChannelList()
+            this.listCompanyList()
+        },
+        methods: {
+            search: function () {
+                const param = this.buildParam()
+                this.searching = true
+                fetch("/admin/api/clickStat" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.duration = res.data.duration
+                            this.clickCounts = res.data.clickCounts
+                            this.clickTimes = res.data.clickTimes
+                            this.clickDelays = res.data.clickDelays
+                            this.clickSuccess = res.data.clickSuccess
+                            this.clickLimits = res.data.clickLimits || []
+                            this.topClickAds = res.data.topClickAds || []
+                            this.topLimitAds = res.data.topLimitAds || []
+                            this.updateChart()
+                        }
+                        this.searching = false
+                    })
+                    .catch(err => {
+                        this.searching = false
+                    })
+            },
+            updateChart: function () {
+                countChart.clear()
+                countChart.setOption({
+                    title: {
+                        text: '每' + this.duration + '分钟点击数',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.clickCounts.map(item=>item.time)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            data: this.clickCounts.map(item=>item.count),
+                            type: 'line'
+                        }
+                    ]
+                })
+                timeChart.clear()
+                timeChart.setOption({
+                    title: {
+                        text: '点击平均耗时(毫秒)',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.clickTimes.map(item=>item.time)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            data: this.clickTimes.map(item=>parseFloat(item.avg)),
+                            type: 'line'
+                        }
+                    ]
+                })
+                delayChart.clear()
+                delayChart.setOption({
+                    title: {
+                        text: '点击耗时分布(毫秒)',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        data: this.clickDelays.map(item=>item.level)
+                    },
+                    yAxis: {},
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            type: 'bar',
+                            data: this.clickDelays.map(item=>item.count)
+                        }
+                    ]
+                })
+                successChart.clear()
+                successChart.setOption({
+                    title: {
+                        text: '点击成功率',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.clickSuccess.map(item=>item.time)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            data: this.clickSuccess.map(item=>item.rate),
+                            type: 'line'
+                        }
+                    ]
+                })
+
+                // 限制点击数图表
+                limitChart.clear()
+                limitChart.setOption({
+                    title: {
+                        text: '每' + this.duration + '分钟限制点击数',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.clickLimits.map(item=>item.time)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            data: this.clickLimits.map(item=>item.count),
+                            type: 'line',
+                            itemStyle: {
+                                color: '#ff7f0e'
+                            }
+                        }
+                    ]
+                })
+
+                // Top点击数广告图表
+                topClickChart.clear()
+                topClickChart.setOption({
+                    title: {
+                        text: 'Top ' + this.searchReq.topN + ' 点击数广告',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        data: this.topClickAds.map(item=>item.adId + '-' + item.adName)
+                    },
+                    yAxis: {},
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            type: 'bar',
+                            data: this.topClickAds.map(item=>item.clickCount),
+                            itemStyle: {
+                                color: '#2ca02c'
+                            }
+                        }
+                    ]
+                })
+
+                // Top限制点击数广告图表
+                topLimitChart.clear()
+                topLimitChart.setOption({
+                    title: {
+                        text: 'Top ' + this.searchReq.topN + ' 限制点击数广告',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        data: this.topLimitAds.map(item=>item.adId + '-' + item.adName)
+                    },
+                    yAxis: {},
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    series: [
+                        {
+                            type: 'bar',
+                            data: this.topLimitAds.map(item=>item.limitCount),
+                            itemStyle: {
+                                color: '#d62728'
+                            }
+                        }
+                    ]
+                })
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = ''
+                const now = new Date()
+                param += '?beginTime=' + this.formatTime(new Date(now.getTime() - 3600_000 * this.searchReq.hours))
+                param += '&endTime=' + this.formatTime(now)
+                if (this.searchReq.beginTime) {
+                    param += '&beginTime=' + this.formatTime(this.searchReq.beginTime)
+                }
+                if (this.searchReq.endTime) {
+                    param += '&endTime=' + this.formatTime(this.searchReq.endTime)
+                }
+
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+
+                let channelIds = this.searchReq.channelIdList?.join(',')
+                if (channelIds) {
+                    param += '&channelIds=' + channelIds
+                }
+
+                if (this.searchReq.companyContact) {
+                    param += '&companyContact=' + this.searchReq.companyContact
+                }
+                if (this.searchReq.channelContact) {
+                    param += '&channelContact=' + this.searchReq.channelContact
+                }
+
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+
+                if (this.searchReq.topN) {
+                    param += '&topN=' + this.searchReq.topN
+                }
+
+                return param
+            },
+            getUserCode: function () {
+                if (window.parent && typeof window.parent.$ === 'function') {
+                    const userCode = window.parent.$('#page-wrapper > div.row.border-bottom > nav > ul > li:nth-child(1) > a > span:nth-child(1) > strong');
+                    if (userCode) {
+                        return userCode.text()
+                    }
+                }
+                return null
+            },
+            clear: function () {
+                this.searchReq = {}
+            },
+            formatTime: function (date) {
+                return date.getFullYear() + '-'
+                    + String(date.getMonth()+1).padStart(2, '0') + '-'
+                    + String(date.getDate()).padStart(2, '0') + ' '
+                    + String(date.getHours()).padStart(2, '0') + ':'
+                    + String(date.getMinutes()).padStart(2, '0') + ':00'
+            },
+            listAdList: function () {
+                fetch("/admin/api/report/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listChannelList: function () {
+                fetch("/admin/api/report/channelList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.channelList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/report/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+        }
+    })
+</script>
+
+</body>
+</html>

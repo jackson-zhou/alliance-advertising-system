@@ -1,0 +1,63 @@
+syntax = "proto2";
+
+package com.lwz.ads.gen;
+
+enum OS {
+  OS_UNKNOWN = 0;
+  OS_IOS = 1;
+  OS_ANDROID = 2;
+  OS_OTHER = 3;
+}
+message Device {
+  // Android设备的 imei
+  optional string imei = 1;
+  // Android设备的 imei md5sum
+  optional string imei_md5 = 2;
+  // Android设备的 oaid
+  optional string oaid = 3;
+  // Android设备的 oaid md5sum
+  optional string oaid_md5 = 4;
+  // IOS设备的 IDFA md5sum
+  optional string idfa = 5;
+  // IOS设备的 IDFA md5sum
+  optional string idfa_md5 = 6;
+  // 广协下发的 caid 原值
+  optional string caid = 7;
+  // 用户IP
+  optional string ip = 8;
+  // ua
+  optional string ua = 9;
+}
+message AdInfo {
+  //dsp的计划列表
+  optional string deliver_id = 1;
+  //dsp广告计划对应曝光监测的链接地址
+  optional string pv_track_url = 2;
+  //投放订单id
+  optional string fid = 3;
+  // pv_track_url和fid必须要填一个
+}
+
+message RtaRequest {
+  // 请求唯一标识
+  required string id = 1;
+  // 操作系统，ios 或是 android 或是其他
+  optional OS os = 2;
+  // 设备号信息
+  optional Device device = 3;
+  // 广告信息
+  repeated AdInfo adInfo = 4;
+}
+
+message RtaResponseInfo {
+  // 请求中的id
+  required string id = 1;
+  // 0:成功 ,10000: 失败
+  required int32 code = 2;
+  // 正常时返回"success", 异常时返回具体的错误信息
+  required string msg = 3;
+  // 0：投放、1：不投放
+  required int32 result_type = 4;
+  // 广告信息
+  repeated AdInfo adInfo = 5;
+}

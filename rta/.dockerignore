@@ -1,0 +1,13 @@
+.git
+**/.git
+**/.gitignore
+**/node_modules
+**/target
+**/.idea
+**/.vscode
+**/.DS_Store
+**/*.iml
+**/*.log
+**/test-classes
+**/generated-sources
+**/generated-test-sources

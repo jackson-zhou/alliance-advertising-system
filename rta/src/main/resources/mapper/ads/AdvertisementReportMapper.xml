@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lwz.ads.mapper.AdvertisementReportMapper">
+
+    <select id="listAdReportOpen" resultType="com.lwz.ads.bean.admin.AdReportOpen">
+        select r.id, ad.company_id, ad_date, ad_id, ad.ad_name, channel_id, c.channel_name,
+               click_sum, deduplicate_click_sum, convert_sum,
+               convert_activate,convert_register,convert_day1,convert_pay,
+               round(convert_sum/deduplicate_click_sum*100, 2) convert_rate,
+               round(convert_activate/deduplicate_click_sum*100, 2) activate_rate,
+               ifnull(round(convert_register/convert_activate*100, 2), 0) register_rate,
+               ifnull(round(convert_day1/convert_activate*100, 2), 0) day1_rate,
+               ifnull(round(convert_pay/convert_activate*100, 2), 0) pay_rate,
+               convert_wake,convert_day7,convert_order,convert_submit,convert_diy,
+               r.update_time
+        from advertisement_report r
+            left join advertisement ad on r.ad_id = ad.id
+            left join channel c on r.channel_id = c.id
+        <where>
+            <if test="beginDate != null">
+                and ad_date >= #{beginDate}
+            </if>
+            <if test="endDate != null">
+                and ad_date &lt;= #{endDate}
+            </if>
+            <if test="companyIds != null and companyIds.size() > 0">
+                and ad.company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adName != null and adName != ''">
+                and ad.ad_name like concat('%',#{adName},'%')
+            </if>
+        </where>
+        order by
+        <if test="order != null">
+            ${column} ${order}
+        </if>
+        <if test="order == null">
+            ad_date desc
+        </if>
+    </select>
+
+    <select id="listAdReport" resultType="com.lwz.ads.bean.admin.AdReport">
+        select r.id, t.company_id, ad_date, ad_id, t.ad_name, channel_id, t.channel_name, companyContact, channelContact,
+        click_sum, deduplicate_click_sum, src_convert_sum, convert_sum,
+        src_convert_activate,src_convert_register,src_convert_day1,src_convert_pay,
+        convert_activate,convert_register,convert_day1,convert_pay,
+        src_convert_wake,src_convert_day7,src_convert_order,src_convert_submit,src_convert_diy,
+        convert_wake,convert_day7,convert_order,convert_submit,convert_diy,
+        round(src_convert_sum/deduplicate_click_sum*100, 2) convert_rate,
+        round(src_convert_activate/deduplicate_click_sum*100, 2) activate_rate,
+        ifnull(round(src_convert_register/src_convert_activate*100, 2), 0) register_rate,
+        ifnull(round(src_convert_day1/src_convert_activate*100, 2), 0) day1_rate,
+        ifnull(round(src_convert_pay/src_convert_activate*100, 2), 0) pay_rate,
+        income,
+        expend,
+        round(income-expend, 2) profit,
+        round( IF(income=0, 0/1, (income-expend)/(income)*100), 2) profit_rate,
+        r.update_time
+        from advertisement_report r
+        left join (
+            select r.id,
+            round(r.in_price*
+                case ad.settle_type
+                when 1 then src_convert_activate
+                when 2 then src_convert_register
+                when 3 then src_convert_day1
+                when 4 then src_convert_pay
+                when 0 then src_convert_wake
+                else src_convert_sum end
+            , 2) income,
+            round(r.out_price*
+                case ad.settle_type
+                when 1 then convert_activate
+                when 2 then convert_register
+                when 3 then convert_day1
+                when 4 then convert_pay
+                when 0 then convert_wake
+                else convert_sum end
+            , 2) expend,
+            ad.company_id, ad.ad_name, c.channel_name, p.contact_name companyContact, c.contact_name channelContact
+            from advertisement_report r
+            left join advertisement ad on r.ad_id = ad.id
+            left join channel c on r.channel_id = c.id
+            left join company p on r.company_id = p.id
+            <where>
+                <if test="beginDate != null">
+                    and ad_date >= #{beginDate}
+                </if>
+                <if test="endDate != null">
+                    and ad_date &lt;= #{endDate}
+                </if>
+                <if test="companyIds != null and companyIds.size() > 0">
+                    and ad.company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+                </if>
+                <if test="adIds != null and adIds.size() > 0">
+                    and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+                </if>
+                <if test="channelIds != null and channelIds.size() > 0">
+                    and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+                </if>
+                <if test="adName != null and adName != ''">
+                    and ad.ad_name like concat('%',#{adName},'%')
+                </if>
+            </where>
+        ) t on r.id = t.id
+        <where>
+            <if test="beginDate != null">
+                and ad_date >= #{beginDate}
+            </if>
+            <if test="endDate != null">
+                and ad_date &lt;= #{endDate}
+            </if>
+            <if test="companyIds != null and companyIds.size() > 0">
+                and t.company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adName != null and adName != ''">
+                and t.ad_name like concat('%',#{adName},'%')
+            </if>
+        </where>
+        order by
+        <if test="order != null">
+            ${column} ${order}
+        </if>
+        <if test="order == null">
+            ad_date desc
+        </if>
+    </select>
+    <select id="listChart" resultType="com.lwz.ads.bean.admin.DateChartVo">
+        select ad_date,
+        sum(deduplicate_click_sum) click_count,
+        sum(src_convert_sum) convert_count
+        from advertisement_report
+        <where>
+            <if test="beginDate != null">
+                and ad_date >= #{beginDate}
+            </if>
+            <if test="endDate != null">
+                and ad_date &lt;= #{endDate}
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="companyIds != null and companyIds.size() > 0">
+                and company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+        </where>
+        group by ad_date
+    </select>
+    <select id="listAdChart" resultType="com.lwz.ads.bean.admin.AdChartVo">
+        select ad_id,
+        sum(src_convert_sum) convert_count,
+        sum(deduplicate_click_sum) click_count
+        from advertisement_report
+        <where>
+            <if test="beginDate != null">
+                and ad_date >= #{beginDate}
+            </if>
+            <if test="endDate != null">
+                and ad_date &lt;= #{endDate}
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="companyIds != null and companyIds.size() > 0">
+                and company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+        </where>
+        group by ad_id
+    </select>
+    <select id="listChannelChart" resultType="com.lwz.ads.bean.admin.ChannelChartVo">
+        select channel_id,
+        sum(src_convert_sum) convert_count,
+        round( sum(r.in_price*
+        case ad.settle_type
+        when 1 then src_convert_activate
+        when 2 then src_convert_register
+        when 3 then src_convert_day1
+        when 4 then src_convert_pay
+        else src_convert_sum end) - sum(r.out_price*
+        case ad.settle_type
+        when 1 then convert_activate
+        when 2 then convert_register
+        when 3 then convert_day1
+        when 4 then convert_pay
+        else convert_sum end), 2) profit
+        from advertisement_report r
+        left join advertisement ad on r.ad_id = ad.id
+        <where>
+            <if test="beginDate != null">
+                and ad_date >= #{beginDate}
+            </if>
+            <if test="endDate != null">
+                and ad_date &lt;= #{endDate}
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+        </where>
+        group by channel_id
+    </select>
+
+    <select id="sumAdMonth" resultType="com.lwz.ads.bean.admin.AdMonthSum">
+        select r.ad_id, a.company_id, r.in_price,
+            sum(case a.settle_type
+            when 1 then src_convert_activate
+            when 2 then src_convert_register
+            when 3 then src_convert_day1
+            when 4 then src_convert_pay
+            when 0 then src_convert_wake
+            else src_convert_sum end) in_convert
+        from advertisement_report r
+        left join advertisement a on r.ad_id = a.id
+        where ad_date >= #{begin} and ad_date &lt; #{end}
+        group by ad_id
+    </select>
+
+    <select id="sumChannelMonth" resultType="com.lwz.ads.bean.admin.ChannelMonthSum">
+        select r.ad_id, r.channel_id, r.out_price,
+               sum(case a.settle_type
+               when 1 then convert_activate
+               when 2 then convert_register
+               when 3 then convert_day1
+               when 4 then convert_pay
+               when 0 then convert_wake
+               else convert_sum end) out_convert
+        from advertisement_report r
+        left join advertisement a on r.ad_id = a.id
+        where ad_date >= #{begin} and ad_date &lt; #{end}
+        group by ad_id, channel_id
+    </select>
+    <select id="statByAd" resultType="com.lwz.ads.bean.admin.ChartStat">
+        select ad_date as date, ad_id as id, sum(src_convert_sum) as count
+        from advertisement_report
+        where ad_date >= #{monthBegin} and ad_date &lt;= #{monthEnd}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by ad_date, ad_id
+    </select>
+    <select id="statByChannel" resultType="com.lwz.ads.bean.admin.ChartStat">
+        select ad_date as date, channel_id as id, sum(src_convert_sum) as count
+        from advertisement_report
+        where ad_date >= #{monthBegin} and ad_date &lt;= #{monthEnd}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by ad_date, channel_id
+    </select>
+
+    <select id="listAdDeclineAnalysis" resultType="com.lwz.ads.bean.admin.AdDeclineAnalysis">
+        select
+            ad.id as ad_id,
+            ad.ad_name,
+            ad.company_id,
+            before_data.channel_id,
+            c.channel_name,
+            before_data.click_sum as before_click_sum,
+            before_data.convert_sum as before_convert_sum,
+            before_data.convert_rate as before_convert_rate,
+            after_data.click_sum as after_click_sum,
+            after_data.convert_sum as after_convert_sum,
+            after_data.convert_rate as after_convert_rate,
+            (after_data.click_sum - before_data.click_sum) as click_change,
+            (after_data.convert_sum - before_data.convert_sum) as convert_change,
+            (after_data.convert_rate - before_data.convert_rate) as convert_rate_change,
+            case when before_data.click_sum > 0 then
+                round((after_data.click_sum - before_data.click_sum) / before_data.click_sum * 100, 2)
+                else null end as click_change_rate,
+            case when before_data.convert_sum > 0 then
+                round((after_data.convert_sum - before_data.convert_sum) / before_data.convert_sum * 100, 2)
+                else null end as convert_change_rate,
+            case when before_data.convert_rate > 0 then
+                round((after_data.convert_rate - before_data.convert_rate) / before_data.convert_rate * 100, 2)
+                else null end as convert_rate_change_rate,
+            -- 综合下跌评分：点击数下跌权重30%，转化数下跌权重40%，转化率下跌权重30%
+            case when before_data.click_sum > 0 and before_data.convert_sum > 0 and before_data.convert_rate > 0 then
+                round(
+                    abs(case when before_data.click_sum > 0 then (after_data.click_sum - before_data.click_sum) / before_data.click_sum * 30 else 0 end) +
+                    abs(case when before_data.convert_sum > 0 then (after_data.convert_sum - before_data.convert_sum) / before_data.convert_sum * 40 else 0 end) +
+                    abs(case when before_data.convert_rate > 0 then (after_data.convert_rate - before_data.convert_rate) / before_data.convert_rate * 30 else 0 end)
+                , 2)
+                else 0 end as decline_score,
+            case
+                when before_data.click_sum >= #{minClickThreshold} * 2 and before_data.convert_sum >= #{minConvertThreshold} * 2 then '高质量'
+                when before_data.click_sum >= #{minClickThreshold} and before_data.convert_sum >= #{minConvertThreshold} then '中等质量'
+                else '低质量'
+            end as data_quality,
+            now() as update_time
+        from (
+            select
+                ad_id,
+                channel_id,
+                sum(click_sum) as click_sum,
+                sum(convert_sum) as convert_sum,
+                round(sum(convert_sum) / sum(deduplicate_click_sum) * 100, 2) as convert_rate
+            from advertisement_report
+            where ad_date >= #{beforeStartDate} and ad_date &lt;= #{beforeEndDate}
+            group by ad_id, channel_id
+            having sum(deduplicate_click_sum) >= #{minClickThreshold} and sum(convert_sum) >= #{minConvertThreshold}
+        ) before_data
+        inner join (
+            select
+                ad_id,
+                channel_id,
+                sum(click_sum) as click_sum,
+                sum(convert_sum) as convert_sum,
+                round(sum(convert_sum) / sum(deduplicate_click_sum) * 100, 2) as convert_rate
+            from advertisement_report
+            where ad_date >= #{afterStartDate} and ad_date &lt;= #{afterEndDate}
+            group by ad_id, channel_id
+        ) after_data on before_data.ad_id = after_data.ad_id and before_data.channel_id = after_data.channel_id
+        left join advertisement ad on before_data.ad_id = ad.id
+        left join channel c on before_data.channel_id = c.id
+        <where>
+            -- 只显示有下跌趋势的数据（点击数、转化数或转化率至少有一个下跌）
+            (after_data.click_sum &lt; before_data.click_sum
+                 or after_data.convert_sum &lt; before_data.convert_sum
+                 or after_data.convert_rate &lt; before_data.convert_rate)
+            <if test="companyIds != null and companyIds.size() > 0">
+                and ad.company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adIds != null and adIds.size() > 0">
+                and before_data.ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="channelIds != null and channelIds.size() > 0">
+                and before_data.channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+            </if>
+            <if test="adName != null and adName != ''">
+                and ad.ad_name like concat('%',#{adName},'%')
+            </if>
+        </where>
+        order by
+        <if test="order != null">
+            ${column} ${order}
+        </if>
+        <if test="order == null">
+            decline_score desc
+        </if>
+    </select>
+
+</mapper>

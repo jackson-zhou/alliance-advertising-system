@@ -1,0 +1,41 @@
+// Copyright (c) 2020 Kuaishou.Inc.
+syntax = "proto3";
+
+package com.lwz.ads.gen;
+
+message RtaRequest {
+  string request_id = 1; 	//本次请求的唯一标识id。点击检测链接中需要带上该字段，以知道某一次的点击是由哪一次rta请求带来的
+  string channel = 2; 		//渠道标识，需向快手技术申请
+  int64 request_time = 3; //发起调用时的unix时间戳，毫秒。快手侧会与服务器当前时间进行比对，两者差值不能大于10分钟
+  string sign = 4; 		//验签值，sign = md5(request_id + request_time + 渠道独有的标识令牌)，三个字段直接拼接，中间没有"+"号
+
+  Device device = 5; //设备信息,以下设备指纹至少填1个，安卓建议imei和oaid同时传，ios建议idfa和caid同时传。ios指纹与安卓指纹混传时会以ios指纹为主
+
+  message Device {
+    string imei = 1; //imei原值
+    string imeiMd5 = 2; //imeiMd5 = toLowerCase(md5(imei原值))
+    string oaid = 3; //oaid原值
+    string oaidMd5 = 4; //oaidMd5 = toLowerCase(md5(oaid原值))
+    string idfa = 5; //idfa原值
+    string idfaMd5 = 6; //idfaMd5 = toLowerCase(md5(idfa原值))
+
+    repeated CaidInfo caid_infos = 99; // caid信息，传入caid数需要 <= 2
+    message CaidInfo {
+      string version = 1;    // 设备标识的版本，不同的版本代表着不同的算法，版本含义以及下发版本数量，以广协通知为准。
+      string caid = 2;       // 广协设备标识（CAID）
+      string caidMd5 = 3;    // toLowerCase(md5(caid原值))
+    }
+  }
+
+  repeated string promotion_type = 7; //该设备需要问询的推广类型，如快手拉新、快手极速版拉活。其他值在线下约定
+}
+
+message RtaResponse {
+  int32 status_code = 1; // 服务状态码，正常:0，异常:非0
+  repeated PromotionResult promotion_result = 2;
+
+  message PromotionResult {
+    string promotion_type = 1; //对应RtaRequest.promotion_type
+    bool accept = 2; //true:选择该流量，可以参与竞价
+  }
+}

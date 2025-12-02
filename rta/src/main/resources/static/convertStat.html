@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CONVERT</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+
+    <script src="chart/echarts.js"></script>
+
+</head>
+
+<body>
+
+<div id="app">
+<el-container>
+    <el-container>
+        <el-main>
+
+            <el-form :inline="true" :model="searchReq" size="mini">
+                <el-form-item>
+                    <el-radio-group v-model="searchReq.type">
+                        <el-radio-button label="1">按天</el-radio-button>
+                        <el-radio-button label="2">按时</el-radio-button>
+                    </el-radio-group>
+                </el-form-item>
+                <el-form-item>
+                    <el-radio-group v-model="show">
+                        <el-radio-button label="1">广告</el-radio-button>
+                        <el-radio-button label="2">媒体</el-radio-button>
+                    </el-radio-group>
+                </el-form-item>
+                <el-form-item label="月份" v-if="searchReq.type=='1'">
+                    <el-date-picker v-model="searchReq.statMonth" type="month" placeholder="月份" style="width: 150px"></el-date-picker>
+                </el-form-item>
+                <el-form-item label="日期" v-if="searchReq.type=='2'">
+                    <el-date-picker v-model="searchReq.statDate" placeholder="日期" style="width: 150px"></el-date-picker>
+                </el-form-item>
+                <el-form-item label="广告">
+                    <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable style="width: 150px">
+                        <el-option v-for="ad in adList"
+                                   :key="ad.id"
+                                   :value="ad.id"
+                                   :label="ad.id + '-' + ad.adName">
+                        </el-option>
+                    </el-select>
+                </el-form-item>
+                <el-form-item label="媒体">
+                    <el-select v-model="searchReq.channelIdList" placeholder="媒体" multiple filterable style="width: 150px">
+                        <el-option v-for="channel in channelList"
+                                   :key="channel.id"
+                                   :value="channel.id"
+                                   :label="channel.id + '-' + channel.channelName">
+                        </el-option>
+                    </el-select>
+                </el-form-item>
+                <el-form-item>
+                    <el-button  size="mini" @click="search" type="primary">查询</el-button>
+                    <el-button size="mini" @click="clear">清空</el-button>
+                </el-form-item>
+            </el-form>
+
+        </el-main>
+    </el-container>
+</el-container>
+</div>
+
+<div id="chart" style="padding-left:10px;width:1800px;height:900px;">
+
+</div>
+
+<script type="text/javascript">
+
+    const myChart = echarts.init(document.getElementById('chart'));
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                searchReq: {
+                    type: 2,
+                    statMonth: new Date(),
+                    statDate: new Date(),
+                    adIdList:[],
+                    channelIdList:[],
+                    companyIdList:[],
+                },
+                show: '1',
+                adList: [],
+                channelList: [],
+                companyList: [],
+                convertChart: {
+                    timelines: [],
+                    adDataList: [],
+                    channelDataList: [],
+                },
+            }
+        },
+        mounted: function () {
+            if (window.location.href.indexOf('localhost:8080') > 0 && window.parent && typeof window.parent.$ !== 'function') {
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            }
+            this.search()
+            this.listAdList()
+            this.listChannelList()
+            this.listCompanyList()
+        },
+        methods: {
+            search: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/convert/chart" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.convertChart = res.data
+                            const ad = this.show === '1'
+                            const series = (ad ? this.convertChart.adDataList : this.convertChart.channelDataList).map(item => ({
+                                name: item.rowKey,
+                                type: 'bar',
+                                stack: 'x',
+                                data: item.dataList,
+                            })).reverse()
+                            const title = ad ? '广告转化图表' : '媒体转化图表'
+                            myChart.clear()
+                            myChart.setOption({
+                                title: {
+                                    text: title
+                                },
+                                legend: {
+                                    data: series.map(item=>item.name).reverse()
+                                },
+                                tooltip: {},
+                                xAxis: {
+                                    data: this.convertChart.timelines
+                                },
+                                yAxis: {},
+                                series: series
+                            })
+                        }
+                    })
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = '?type=' + this.searchReq.type
+                if (this.searchReq.statMonth) {
+                    param += '&statMonth=' + this.formatDate(this.searchReq.statMonth)
+                }
+                if (this.searchReq.statDate) {
+                    param += '&statDate=' + this.formatDate(this.searchReq.statDate)
+                }
+
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+
+                let channelIds = this.searchReq.channelIdList?.join(',')
+                if (channelIds) {
+                    param += '&channelIds=' + channelIds
+                }
+
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+                return param
+            },
+            getUserCode: function () {
+                if (window.parent && typeof window.parent.$ === 'function') {
+                    const userCode = window.parent.$('#page-wrapper > div.row.border-bottom > nav > ul > li:nth-child(1) > a > span:nth-child(1) > strong');
+                    if (userCode) {
+                        return userCode.text()
+                    }
+                }
+                return null
+            },
+            clear: function () {
+                this.searchReq = {
+                    type: this.searchReq.type
+                }
+            },
+            openDetail: function (item) {
+                this.detailVisible = true
+                this.itemDetail = item
+            },
+            formatDate: function (date) {
+                return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+            },
+            listAdList: function () {
+                fetch("/admin/api/report/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listChannelList: function () {
+                fetch("/admin/api/report/channelList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.channelList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/report/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+        }
+    })
+
+</script>
+
+</body>
+
+</html>

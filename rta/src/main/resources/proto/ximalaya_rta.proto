@@ -1,0 +1,93 @@
+syntax = "proto3";
+option java_outer_classname = "XiMaRtaApi";
+
+package com.lwz.ads.gen;
+
+// ========== 旧版本定义（用于 XiMaAdHandler） ==========
+// 操作系统类型枚举
+enum OsType {
+  UNKNOWN_OS = 0; // 未知类型
+  ANDROID = 1;    // Android
+  IOS = 2;        // iOS
+}
+
+// 请求对象（旧版本）
+message Req {
+  string id = 1;                  // 请求唯一id
+  int64 request_time = 2;         // 请求时间（ms）
+  repeated string rta_ids = 3;    // rtaId列表
+  OsType os_type = 4;             // 系统类型
+  string imei_md5 = 5;            // 设备imei md5
+  string imei = 6;                // 设备imei原值
+  string oaid_md5 = 7;            // 设备oaid md5
+  string oaid = 8;                // 设备oaid原值
+  string idfa_md5 = 9;            // 设备idfa md5
+  string idfa = 10;               // 设备idfa原值
+  string current_caid = 11;       // 当前版本caid
+  string last_caid = 12;          // 上一版本caid
+  string custom_info = 13;        // 客户自定义信息（需线下约定）
+  string brand = 14;              // 手机品牌
+  string channel = 15;            // 渠道名称（喜马分配）
+  string sign = 16;               // 签名（md5(id+request_time+channel+secretKey)）
+}
+
+// 投放结果对象（嵌套于Resp）
+message RtaResult {
+  string rta_id = 1;              // 需投放的rtaId
+  double quality_score = 2;       // 质量分（默认0，邀请制功能）
+  double user_weight_factor = 3;  // 用户加权系数（最终出价=基础出价×该系数）
+}
+
+// 响应对象（旧版本）
+message Resp {
+  // 结果类型枚举
+  enum ResultType {
+    ALL = 0;   // 全部都投
+    NONE = 1;  // 全部不投
+    PART = 2;  // 只投一部分
+  }
+
+  string id = 1;                          // 请求唯一id（与Req的id一致）
+  int32 code = 2;                         // 响应码（0=正常，其他=异常）
+  string message = 3;                     // 响应信息（code=0时为空）
+  ResultType result_type = 4;             // 结果类型（PART时需填result）
+  repeated RtaResult result = 5;          // 投放结果列表（PART类型必填）
+  double quality_score = 6;               // 质量分（result_type=ALL时生效，默认0）
+  uint32 response_cache_time = 7;         // 响应缓存时间（单位：秒）
+}
+
+// ========== 新版本定义（用于 XimalayaChannelHandler，根据文档） ==========
+// 地理位置信息
+message Geo {
+  string lng = 1; // 经度
+  string lat = 2; // 纬度
+}
+
+// 设备信息
+message Device {
+  string imei_md5 = 1;
+  string oaid = 2;
+  string android_id = 3;
+  string idfa = 4;
+  int64 os = 5; // 操作系统（0:未知设备；1:安卓设备；2:苹果设备）
+  string ip = 6; // 设备IP地址
+  string user_agent = 7; // 客户端user_agent
+  Geo geo = 8; // 地理位置信息
+  optional string caid = 9; // 客户端CAID 版本1
+  optional string caid2 = 10; // 客户端CAID 版本2
+}
+
+// 请求对象（新版本）
+message Request {
+  string req_id = 1; // 单次请求唯一标识ID
+  repeated int64 rta_ids = 2; // 请求对应的rta_id列表
+  Device device = 3; // 设备信息
+  optional string exts = 4; // 扩展信息
+}
+
+// 响应对象（新版本）
+message Response {
+  string req_id = 1; // 单次请求唯一标识ID，和请求中的req_id相同
+  int32 status_code = 2; // 0代表成功，其他表示错误
+  repeated int64 rta_ids = 3; // 允许参竞的rta_id列表
+}

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lwz.ads.mapper.ClickStatMinuteMapper">
+
+    <select id="listClickStat" resultType="com.lwz.ads.mapper.entity.ClickStatMinute">
+        select click_minute,
+            sum(click_count) clickCount, sum(click_ms) clickMs, sum(success_count) successCount,
+            sum(delay_level1) delayLevel1, sum(delay_level2) delayLevel2, sum(delay_level3) delayLevel3,
+            sum(delay_level4) delayLevel4, sum(delay_level5) delayLevel5, sum(delay_level6) delayLevel6,
+            sum(limit_count) limitCount
+        from click_stat_minute
+        where click_minute >= #{beginTime} and click_minute &lt; #{endTime}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by click_minute
+    </select>
+
+    <select id="listTopClickAds" resultType="com.lwz.ads.mapper.entity.ClickStatMinute">
+        select ad_id adId, sum(click_count) clickCount
+        from click_stat_minute
+        where click_minute >= #{beginTime} and click_minute &lt; #{endTime}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by ad_id
+        order by clickCount desc
+        limit #{limit}
+    </select>
+
+    <select id="listTopLimitAds" resultType="com.lwz.ads.mapper.entity.ClickStatMinute">
+        select ad_id adId, sum(limit_count) limitCount
+        from click_stat_minute
+        where click_minute >= #{beginTime} and click_minute &lt; #{endTime}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by ad_id
+        order by limitCount desc
+        limit #{limit}
+    </select>
+</mapper>

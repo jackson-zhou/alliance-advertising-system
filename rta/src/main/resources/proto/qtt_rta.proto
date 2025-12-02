@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package com.lwz.ads.gen;
+
+enum OSType {
+  OS_UNKNOWN = 0;
+  ANDROID = 1;
+  IOS = 2;
+};
+
+enum DeviceIdType {
+  DEVID_UNKNOWN = 0;
+  IMEI = 1;
+  IDFA = 2;
+  ANDROIDID = 3;
+  MEID = 4;
+  OAID = 5;
+  TUID = 6;
+  CAID = 7;
+};
+
+enum StatusCode {
+  BID_ALL = 0; //全部参与竞价
+  BID_ABANDON = 1; //全部放弃竞价
+  BID_EXCLUDE_PART = 2; //部分id 不参与竞价
+}
+
+enum ExcludeType {
+  DEFAULT = 0; //自动检测校验方式
+  USERID = 1; //检验账号id
+  STRATEGYID = 2; //校验策略id
+}
+
+message DeviceId {
+  DeviceIdType type = 1; //设备ID 的类型
+  string id = 2; //设备ID
+  bool is_md5 = 3; //设备ID 是否md5 加密
+  string ver = 4; // CAID 版本号
+};
+
+message Device {
+  OSType os = 1; //操作系统
+  repeated DeviceId dev_id = 2; //设备ID
+  string ip = 3; //设备IP
+}
+
+message RTARequest {
+  string req_id = 1; //请求ID， 请求唯一标识
+  string slot_id = 2; //当前流量的广告位
+  Device device = 3; //设备相关信息
+  int64 rta_id = 4;//rta_id
+}
+
+message RTAResponse {
+  StatusCode status_code = 1; //状态码
+  repeated int64 exclude_user_id = 2; //不参与竞价的user id
+  repeated int64 exclude_unit_id = 3; //不参与竞价的unit id
+  int64 cost_time = 4; //广告主内部耗时，单位秒
+  repeated string strategy_id = 5; //参与竞价的strategy id
+  repeated int64 pid = 6; //dpa 商品id
+  ExcludeType exclude_type = 7;// 不参与竞价的标识
+  string dsp_tag_str = 8; //自定义归因串联字段，策略级（字符型）
+  float boost = 9; //cpa_given提权系数
+  bool success = 10; //服务端是否正确响应
+  string req_id = 11; //回传原请求id，请求唯一标识
+  repeated UserBid user_bid = 12; //策略id或账号维度的双出价
+  bool given_cache_time = 13; //是否回复实时缓存
+  int64 cache_time = 14; //广告主实时返回的缓存时间,单位(秒),范围[0,7200]
+}
+
+message UserBid {
+  repeated int64 user_id = 1; //参与竞价的user id
+  repeated string strategy_id = 2; //参与竞价的strategy_id,优先级>user_id
+  float boost = 3; //cpa出价提权系数
+  int64 cpa_given = 4; //cpa广告出价,优先级>boost,只填cpa_given只影响单出价单元
+  float deep_boost = 5; //深度转化出价提权系数
+  int64 deep_cpa_given = 6; //深度转化出价,优先级>deep_boost,双出价单元如果修改cpa_given要一起填deep_cpa_given
+}

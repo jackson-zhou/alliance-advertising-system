@@ -1,0 +1,113 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Eclipse
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.loadpath
+.recommenders
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Application - 敏感配置文件
+application-local.yml
+application-local.yaml
+application-prod.yaml
+application-prod.yml
+*.properties.local
+*.properties.prod
+
+# Database
+*.db
+*.sqlite
+
+# Temporary files
+*.bak
+*.bak3
+*.bak2
+*.tmp
+temp_backup/
+BOOT-INF/
+
+# Test resources (保留测试资源，但排除大文件)
+# 如果需要排除某些测试资源，取消下面的注释
+# **/test/resources/**/*.pdf
+# **/test/resources/**/*.docx
+
+# Compiled classes
+**/target/classes/
+**/target/test-classes/
+
+# Generated sources
+**/target/generated-sources/
+**/target/generated-test-sources/
+
+# Maven wrapper (可选，如果想包含 wrapper 可以删除这行)
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE 配置文件
+.idea/
+*.iml
+*.iws
+*.ipr
+admanager/tmp/
+admanager/tmp/**

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Click Record Query</title>
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+    <style>
+        .el-table .cell {
+            word-break: break-all;
+        }
+        .json-content {
+            max-height: 150px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 12px;
+            background-color: #f5f7fa;
+            padding: 8px;
+            border-radius: 4px;
+        }
+        .el-form-item {
+            margin-bottom: 15px;
+        }
+        .header-title {
+            margin-bottom: 20px;
+            color: #303133;
+            font-weight: bold;
+        }
+        .query-form {
+            background-color: #f5f7fa;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .pagination-container {
+            margin-top: 20px;
+            text-align: right;
+        }
+        .batch-actions {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <el-container>
+        <el-main>
+            <!-- Search Form -->
+            <div class="query-form">
+                <el-form :inline="true" :model="searchForm" size="small">
+                    <el-form-item label="广告ID">
+                        <el-input v-model="searchForm.adId" placeholder="广告ID" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item label="广告名称">
+                        <el-input v-model="searchForm.adName" placeholder="广告名称" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item label="渠道ID">
+                        <el-input v-model="searchForm.channelId" placeholder="渠道ID" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item label="MAC">
+                        <el-input v-model="searchForm.mac" placeholder="MAC" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item label="日期">
+                        <el-date-picker
+                            v-model="searchForm.date"
+                            type="date"
+                            placeholder="选择日期"
+                            format="yyyy-MM-dd"
+                            value-format="yyyyMMdd">
+                        </el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="IP">
+                        <el-input v-model="searchForm.ip" placeholder="IP地址" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item label="记录ID">
+                        <el-input v-model="searchForm.id" placeholder="记录ID" clearable></el-input>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" @click="search" :loading="loading">查询</el-button>
+                        <el-button @click="resetForm">重置</el-button>
+                        <el-button type="success" @click="exportData" :loading="exporting" :disabled="!searchForm.adId && !searchForm.adName">导出</el-button>
+                    </el-form-item>
+                </el-form>
+            </div>
+
+            <!-- Batch Actions -->
+            <div class="batch-actions" v-if="multipleSelection.length > 0">
+                <el-alert
+                    title="批量操作"
+                    type="info"
+                    :closable="false"
+                    show-icon>
+                    <template slot="title">
+                        已选择 {{ multipleSelection.length }} 条记录
+                        <el-select
+                            v-model="selectedConvertType"
+                            placeholder="选择转化类型"
+                            size="small"
+                            style="margin: 0 10px;">
+                            <el-option
+                                v-for="(value, key) in convertTypes"
+                                :key="value"
+                                :label="key"
+                                :value="value">
+                            </el-option>
+                        </el-select>
+                        <el-button
+                            type="success"
+                            size="small"
+                            @click="batchConvert"
+                            :disabled="convertLoading"
+                            :loading="convertLoading">
+                            批量转化
+                        </el-button>
+                        <el-button
+                            type="danger"
+                            size="small"
+                            @click="clearSelection">
+                            清除选择
+                        </el-button>
+                    </template>
+                </el-alert>
+            </div>
+
+            <!-- Results Table -->
+            <el-table
+                :data="recordList"
+                border
+                stripe
+                style="width: 100%"
+                v-loading="loading"
+                max-height="600"
+                @selection-change="handleSelectionChange">
+                <el-table-column
+                    type="selection"
+                    width="55">
+                </el-table-column>
+                <el-table-column
+                    prop="id"
+                    label="ID"
+                    width="220">
+                    <template slot-scope="scope">
+                        <el-tooltip effect="dark" placement="top">
+                            <div slot="content">{{scope.row.id}}</div>
+                            <span>{{scope.row.id}}</span>
+                        </el-tooltip>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                    prop="adId"
+                    label="广告ID"
+                    width="180">
+                </el-table-column>
+                <el-table-column
+                    prop="channelId"
+                    label="渠道ID"
+                    width="180">
+                </el-table-column>
+                <el-table-column
+                    prop="createTime"
+                    label="创建时间"
+                    width="180">
+                </el-table-column>
+                <el-table-column
+                    prop="mac"
+                    label="MAC"
+                    width="150">
+                </el-table-column>
+                <el-table-column
+                    prop="ip"
+                    label="IP"
+                    width="150">
+                </el-table-column>
+                <el-table-column
+                    prop="status"
+                    label="状态"
+                    width="100">
+                    <template slot-scope="scope">
+                        <el-tag :type="getStatusType(scope.row.status)">{{ getStatusText(scope.row.status) }}</el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                    prop="param"
+                    label="参数"
+                    width="120">
+                    <template slot-scope="scope">
+                        <el-popover
+                            placement="right"
+                            width="400"
+                            trigger="click">
+                            <div class="json-content">{{ formatJson(scope.row.param) }}</div>
+                            <el-button slot="reference" size="mini" type="text">查看参数</el-button>
+                        </el-popover>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                    prop="clickUrl"
+                    label="点击URL"
+                    width="120">
+                    <template slot-scope="scope">
+                        <el-popover
+                            placement="right"
+                            width="400"
+                            trigger="click">
+                            <div class="json-content">{{ scope.row.clickUrl }}</div>
+                            <el-button slot="reference" size="mini" type="text">查看URL</el-button>
+                        </el-popover>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                    prop="clickResp"
+                    label="点击响应"
+                    width="120">
+                    <template slot-scope="scope">
+                        <el-popover
+                            placement="right"
+                            width="400"
+                            trigger="click">
+                            <div class="json-content">{{ scope.row.clickResp }}</div>
+                            <el-button slot="reference" size="mini" type="text">查看响应</el-button>
+                        </el-popover>
+                    </template>
+                </el-table-column>
+                <el-table-column
+                    label="操作"
+                    width="200">
+                    <template slot-scope="scope">
+                        <el-button
+                            size="mini"
+                            type="primary"
+                            @click="copyId(scope.row.id)">复制ID</el-button>
+                        <el-dropdown @command="(command) => handleConvert(command, scope.row)" split-button size="mini" type="success">
+                            转化
+                            <el-dropdown-menu slot="dropdown">
+                                <el-dropdown-item v-for="(value, key) in convertTypes" :key="value" :command="value">{{key}}</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </el-dropdown>
+                    </template>
+                </el-table-column>
+            </el-table>
+
+            <!-- No Data Message -->
+            <el-empty v-if="recordList.length === 0 && !loading" description="暂无数据"></el-empty>
+
+            <!-- Pagination -->
+            <div class="pagination-container">
+                <el-pagination
+                    @size-change="handleSizeChange"
+                    @current-change="handleCurrentChange"
+                    :current-page="pagination.pageIndex"
+                    :page-sizes="[10, 20, 50, 100]"
+                    :page-size="pagination.pageSize"
+                    layout="total, sizes, prev, pager, next, jumper"
+                    :total="pagination.total">
+                </el-pagination>
+            </div>
+        </el-main>
+    </el-container>
+</div>
+
+<script>
+    const app = new Vue({
+        el: '#app',
+        data: function() {
+            return {
+                searchForm: {
+                    adId: '',
+                    adName: '',
+                    channelId: '',
+                    mac: '',
+                    date: '',
+                    ip: '',
+                    id: ''
+                },
+                recordList: [],
+                pagination: {
+                    pageIndex: 1,
+                    pageSize: 10,
+                    total: 0
+                },
+                loading: false,
+                convertLoading: false,
+                exporting: false,
+                multipleSelection: [],
+                selectedConvertType: null,
+                convertTypes: {
+                    '唤醒(wake)': 0,
+                    '激活(activate)': 1,
+                    '注册(register)': 2,
+                    '次留(day1)': 3,
+                    '付费(pay)': 4,
+                    '周存(day7)': 5,
+                    '下单(order)': 6,
+                    '关键行为(diy)': 8
+                }
+            }
+        },
+        mounted: function() {
+            // Initialize with today's date
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            this.searchForm.date = `${year}${month}${day}`;
+        },
+        methods: {
+            search() {
+                if (!this.searchForm.adId && !this.searchForm.adName && !this.searchForm.id) {
+                    this.$message.error('请至少输入广告ID、广告名称或记录ID');
+                    return;
+                }
+                this.pagination.pageIndex = 1;
+                this.fetchData();
+            },
+            resetForm() {
+                this.searchForm = {
+                    adId: '',
+                    adName: '',
+                    channelId: '',
+                    mac: '',
+                    date: '',
+                    ip: '',
+                    id: ''
+                };
+                // Reset to today's date
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                this.searchForm.date = `${year}${month}${day}`;
+
+                this.pagination.pageIndex = 1;
+                this.recordList = [];
+                this.pagination.total = 0;
+                this.clearSelection();
+            },
+            handleSizeChange(val) {
+                this.pagination.pageSize = val;
+                this.fetchData();
+            },
+            handleCurrentChange(val) {
+                this.pagination.pageIndex = val;
+                this.fetchData();
+            },
+            fetchData() {
+                this.loading = true;
+                this.clearSelection();
+
+                // Build query parameters
+                let params = new URLSearchParams();
+                params.append('pageIndex', this.pagination.pageIndex);
+                params.append('pageSize', this.pagination.pageSize);
+
+                if (this.searchForm.adId) {
+                    params.append('adId', this.searchForm.adId);
+                }
+                if (this.searchForm.adName) {
+                    params.append('adName', this.searchForm.adName);
+                }
+                if (this.searchForm.channelId) {
+                    params.append('channelId', this.searchForm.channelId);
+                }
+                if (this.searchForm.mac) {
+                    params.append('mac', this.searchForm.mac);
+                }
+                if (this.searchForm.date) {
+                    params.append('date', this.searchForm.date);
+                }
+                if (this.searchForm.ip) {
+                    params.append('ip', this.searchForm.ip);
+                }
+                if (this.searchForm.id) {
+                    params.append('id', this.searchForm.id);
+                }
+
+                // Make API call
+                fetch(`/admin/api/clickRecord?${params.toString()}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.code === 0) {
+                            this.recordList = data.data || [];
+                            this.pagination.total = data.total || 0;
+                            this.pagination.pageIndex = data.pageIndex || 1;
+                            this.pagination.pageSize = data.pageSize || 10;
+                        } else {
+                            this.$message.error(data.message || '查询失败');
+                            this.recordList = [];
+                            this.pagination.total = 0;
+                        }
+                        this.loading = false;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data:', error);
+                        this.$message.error('查询出错，请稍后重试');
+                        this.loading = false;
+                    });
+            },
+            formatJson(jsonString) {
+                if (!jsonString) return '';
+                try {
+                    const obj = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+                    return JSON.stringify(obj, null, 2);
+                } catch (e) {
+                    return jsonString;
+                }
+            },
+            exportData() {
+                if (!this.searchForm.adId && !this.searchForm.adName) {
+                    this.$message.error('请输入广告ID或广告名称');
+                    return;
+                }
+
+                this.exporting = true;
+
+                // 构建导出URL
+                const params = new URLSearchParams();
+
+                if (this.searchForm.adId) {
+                    params.append('adId', this.searchForm.adId);
+                }
+                if (this.searchForm.adName) {
+                    params.append('adName', this.searchForm.adName);
+                }
+                if (this.searchForm.channelId) {
+                    params.append('channelId', this.searchForm.channelId);
+                }
+                if (this.searchForm.mac) {
+                    params.append('mac', this.searchForm.mac);
+                }
+                if (this.searchForm.date) {
+                    params.append('date', this.searchForm.date);
+                }
+                if (this.searchForm.ip) {
+                    params.append('ip', this.searchForm.ip);
+                }
+                if (this.searchForm.id) {
+                    params.append('id', this.searchForm.id);
+                }
+
+                // 创建一个隐藏的a标签用于下载
+                const downloadLink = document.createElement('a');
+                downloadLink.href = `/admin/api/clickRecord/export?${params.toString()}`;
+                downloadLink.target = '_blank';
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                // 延迟关闭导出状态，给用户一个视觉反馈
+                setTimeout(() => {
+                    this.exporting = false;
+                }, 1000);
+            },
+            getStatusType(status) {
+                // Map status to element-ui tag types
+                const statusMap = {
+                    0: 'info',    // 收到
+                    1: 'warning', // 未转化
+                    2: 'success', // 已转化
+                    3: 'danger'   // 已核减
+                };
+                return statusMap[status] || 'info';
+            },
+            getStatusText(status) {
+                // Map status to readable text
+                const statusMap = {
+                    0: '收到',
+                    1: '未转化',
+                    2: '已转化',
+                    3: '已核减'
+                };
+                return statusMap[status] || '未知';
+            },
+            copyId(id) {
+                // Create a temporary textarea element to copy text to clipboard
+                const textarea = document.createElement('textarea');
+                textarea.value = id;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                this.$message({
+                    message: 'ID已复制到剪贴板',
+                    type: 'success',
+                    duration: 2000
+                });
+            },
+            handleSelectionChange(val) {
+                this.multipleSelection = val;
+            },
+            clearSelection() {
+                this.$refs.table && this.$refs.table.clearSelection();
+                this.multipleSelection = [];
+                this.selectedConvertType = null;
+            },
+            handleConvert(convertType, record) {
+                this.convertSingleRecord(record.id, this.searchForm.date, convertType);
+            },
+            batchConvert() {
+                if (this.multipleSelection.length === 0) {
+                    this.$message.warning('请先选择记录');
+                    return;
+                }
+
+                if (this.selectedConvertType === null) {
+                    this.$message.warning('请选择转化类型');
+                    return;
+                }
+
+                this.convertLoading = true;
+
+                // Process records sequentially to avoid overwhelming the server
+                this.processRecordsSequentially(0);
+            },
+            processRecordsSequentially(index) {
+                if (index >= this.multipleSelection.length) {
+                    this.convertLoading = false;
+                    this.$message.success(`批量转化完成，共处理 ${this.multipleSelection.length} 条记录`);
+                    return;
+                }
+
+                const record = this.multipleSelection[index];
+
+                this.convertSingleRecord(record.id, this.searchForm.date, this.selectedConvertType, () => {
+                    // Process next record after a short delay
+                    setTimeout(() => {
+                        this.processRecordsSequentially(index + 1);
+                    }, 300);
+                });
+            },
+            convertSingleRecord(clickId, date, convertType, callback) {
+                if (!clickId) {
+                    this.$message.error('缺少必要参数');
+                    if (callback) callback();
+                    return;
+                }
+
+                // Build query parameters
+                let params = new URLSearchParams();
+                params.append('date', date);
+                params.append('reportId', clickId);
+                params.append('testConvert', convertType);
+
+                // Make API call to /convert endpoint
+                fetch(`/admin/api/convert?${params.toString()}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.code === 0) {
+                            this.$message.success(`记录 ${clickId} 转化成功`);
+                        } else {
+                            this.$message.error(data.message || `记录 ${clickId} 转化失败`);
+                        }
+                        if (callback) callback();
+                    })
+                    .catch(error => {
+                        console.error('Error converting record:', error);
+                        this.$message.error(`记录 ${clickId} 转化出错，请稍后重试`);
+                        if (callback) callback();
+                    });
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

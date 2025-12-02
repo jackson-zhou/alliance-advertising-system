@@ -1,0 +1,112 @@
+# CI/CD专用Dockerfile - 使用多阶段构建
+FROM openjdk:8-jdk-slim AS builder
+
+WORKDIR /app
+
+# 配置apt使用腾讯云镜像源
+RUN sed -i 's/deb.debian.org/mirrors.tencent.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.debian.org/mirrors.tencent.com/g' /etc/apt/sources.list
+
+# 安装Maven
+RUN apt-get update && apt-get install -y \
+    maven \
+    && rm -rf /var/lib/apt/lists/*
+
+# 复制Maven配置文件
+COPY pom.xml .
+COPY src ./src
+
+# 配置Maven使用腾讯云镜像源
+RUN mkdir -p /root/.m2 && \
+    printf '%s\n' \
+      '<?xml version="1.0" encoding="UTF-8"?>' \
+      '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"' \
+      '          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' \
+      '          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 http://maven.apache.org/xsd/settings-1.0.0.xsd">' \
+      '  <mirrors>' \
+      '    <mirror>' \
+      '      <id>tencent</id>' \
+      '      <mirrorOf>*</mirrorOf>' \
+      '      <name>腾讯云公共仓库</name>' \
+      '      <url>https://mirrors.tencent.com/nexus/repository/maven-public/</url>' \
+      '    </mirror>' \
+      '  </mirrors>' \
+      '</settings>' > /root/.m2/settings.xml
+
+# 编译项目（使用并行下载和超时设置）
+RUN mvn clean package -DskipTests -Dmaven.compiler.failOnError=false \
+    -T 1C \
+    -Dmaven.wagon.http.connectionTimeout=60000 \
+    -Dmaven.wagon.http.readTimeout=60000 && \
+    cp target/ads-1.0-SNAPSHOT.jar /app/app.jar
+
+# 运行阶段
+FROM openjdk:8-jdk-slim
+
+# 设置环境变量
+ENV TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN:zh \
+    LC_ALL=zh_CN.UTF-8
+
+# 配置apt使用腾讯云镜像源并安装常用工具
+RUN sed -i 's/deb.debian.org/mirrors.tencent.com/g' /etc/apt/sources.list && \
+    sed -i 's/security.debian.org/mirrors.tencent.com/g' /etc/apt/sources.list && \
+    apt-get update && apt-get install -y \
+    # 网络工具
+    curl \
+    wget \
+    net-tools \
+    netcat-openbsd \
+    telnet \
+    # 系统监控工具
+    procps \
+    htop \
+    # 文件操作工具
+    vim \
+    nano \
+    less \
+    tree \
+    # 压缩工具
+    zip \
+    unzip \
+    tar \
+    gzip \
+    # 其他常用工具
+    bash \
+    sudo \
+    ca-certificates \
+    tzdata \
+    iputils-ping \
+    mariadb-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# 创建应用用户并配置sudo权限
+RUN useradd -ms /bin/bash appuser && \
+    echo 'appuser ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers && \
+    echo 'root ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
+
+WORKDIR /app
+
+# 从构建阶段复制JAR文件
+COPY --from=builder /app/app.jar /app/app.jar
+
+# JVM 与应用可配参数
+ENV JAVA_OPTS="-Xmx3g -Xms1g -Xss256k -XX:MetaspaceSize=256m -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintCommandLineFlags -XX:-OmitStackTraceInFastThrow -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/data/java/dump/ -XX:ErrorFile=/data/java/error/ads_error_%p.log" \
+    SPRING_PROFILES_ACTIVE=prod \
+    SPRING_REDIS_HOST=172.26.62.236 \
+    SPRING_REDIS_PORT=6379 \
+    RTA_CACHE_HOURS=1 \
+    SERVER_PORT=9988
+
+# 数据与日志目录（可挂载）
+RUN mkdir -p /data/java/out /data/java/dump /data/java/error \
+    && chown -R appuser:appuser /data /app \
+    && chmod -R 755 /data /app
+
+# 默认以appuser身份运行，但可以通过docker exec -u root进入容器
+USER appuser
+
+EXPOSE 9988
+
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -Djava.net.preferIPv4Stack=true -Dfile.encoding=UTF-8 -Duser.timezone=$TZ -jar /app/app.jar"]

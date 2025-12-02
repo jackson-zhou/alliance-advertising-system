@@ -1,0 +1,3 @@
+app.version=unknown
+app.build.time=${BUILD_TIME}
+

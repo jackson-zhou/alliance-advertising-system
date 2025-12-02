@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lwz.ads.mapper.ConvertStatMinuteMapper">
+
+    <select id="statByAd" resultType="com.lwz.ads.bean.admin.HourStat">
+        select hour(stat_minute) as hour, ad_id as id, sum(convert_count) as count
+        from convert_stat_minute
+        where stat_minute >= #{begin} and stat_minute &lt; #{end}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by hour(stat_minute), ad_id
+    </select>
+    <select id="statByChannel" resultType="com.lwz.ads.bean.admin.HourStat">
+        select hour(stat_minute) as hour, channel_id as id, sum(convert_count) as count
+        from convert_stat_minute
+        where stat_minute >= #{begin} and stat_minute &lt; #{end}
+        <if test="adIds != null and adIds.size() > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="channelIds != null and channelIds.size() > 0">
+            and channel_id in <foreach collection="channelIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        group by hour(stat_minute), channel_id
+    </select>
+</mapper>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>REPORT</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+
+</head>
+
+<body>
+
+<div id="app">
+    <el-container>
+        <el-container>
+            <el-main>
+
+                <el-form :inline="true" :model="searchReq" size="mini">
+                    <el-form-item label="广告主" v-if="companyList.length">
+                        <el-select v-model="searchReq.companyIdList" placeholder="广告主" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="company in companyList"
+                                       :key="company.id"
+                                       :value="company.id"
+                                       :label="company.id + '-' + company.companyName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="广告">
+                        <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="ad in adList"
+                                       :key="ad.id"
+                                       :value="ad.id"
+                                       :label="ad.id + '-' + ad.adName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="广告名">
+                        <el-input v-model="searchReq.adName" placeholder="广告名" style="width: 150px"></el-input>
+                    </el-form-item>
+                    <el-form-item label="媒体" v-if="channelList.length">
+                        <el-select v-model="searchReq.channelIdList" placeholder="媒体" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="channel in channelList"
+                                       :key="channel.id"
+                                       :value="channel.id"
+                                       :label="channel.id + '-' + channel.channelName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="开始日期">
+                        <el-date-picker v-model="searchReq.beginDate" placeholder="开始日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="结束日期">
+                        <el-date-picker v-model="searchReq.endDate" placeholder="结束日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button  size="mini" @click="searchFirst" type="primary">查询</el-button>
+                        <el-button size="mini" @click="clear">清空</el-button>
+                        <el-button size="mini" @click="exportData" type="success">
+                            <i class="el-icon-loading" v-if="exporting"></i>
+                            导出
+                        </el-button>
+                    </el-form-item>
+                </el-form>
+
+                <el-table id="adReport"
+                          :data="adReportList"
+                          row-key="id"
+                          max-height="1000"
+                          border
+                          highlight-current-row
+                          size="mini"
+                          show-summary
+                          :summary-method="getSummaries"
+                          @sort-change="onSortChange"
+                          v-loading="listLoading"
+                          style="width: 100%">
+                    <el-table-column
+                            type="index"
+                            :index="(pageInfo.page-1)*pageInfo.size+1"
+                            width="50">
+                    </el-table-column>
+                    <el-table-column
+                            prop="companyId"
+                            label="广告主"
+                            v-if="showColumns.indexOf('companyId')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="adDate"
+                            label="日期"
+                            sortable
+                            v-if="showColumns.indexOf('adDate')>=0"
+                            width="90">
+                    </el-table-column>
+                    <el-table-column
+                            prop="adId"
+                            label="广告ID"
+                            v-if="showColumns.indexOf('adId')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="adName"
+                            label="广告名"
+                            v-if="showColumns.indexOf('adName')>=0"
+                            width="200">
+                    </el-table-column>
+                    <el-table-column
+                            prop="channelId"
+                            label="媒体ID"
+                            v-if="showColumns.indexOf('channelId')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="channelName"
+                            label="媒体名"
+                            v-if="showColumns.indexOf('channelName')>=0"
+                            width="120">
+                    </el-table-column>
+                    <el-table-column
+                            prop="clickSum"
+                            label="点击"
+                            sortable
+                            v-if="showColumns.indexOf('clickSum')>=0"
+                            width="80">
+                    </el-table-column>
+                    <el-table-column
+                            prop="deduplicateClickSum"
+                            label="去重"
+                            sortable
+                            v-if="showColumns.indexOf('deduplicateClickSum')>=0"
+                            width="80">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertSum"
+                            label="转化"
+                            sortable
+                            v-if="showColumns.indexOf('convertSum')>=0"
+                            width="70">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertActivate"
+                            label="激活"
+                            sortable
+                            v-if="showColumns.indexOf('convertActivate')>=0"
+                            width="70">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertRegister"
+                            label="注册"
+                            sortable
+                            v-if="showColumns.indexOf('convertRegister')>=0"
+                            width="70">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertDay1"
+                            label="次留"
+                            v-if="showColumns.indexOf('convertDay1')>=0"
+                            width="50">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertPay"
+                            label="付费"
+                            v-if="showColumns.indexOf('convertPay')>=0"
+                            width="50">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertWake"
+                            label="唤醒"
+                            v-if="showColumns.indexOf('convertWake')>=0"
+                            width="50">
+                    </el-table-column>
+
+                    <el-table-column
+                            prop="convertDay7"
+                            label="周留"
+                            v-if="showColumns.indexOf('convertDay7')>=0"
+                            width="50">
+                    </el-table-column>
+                    <el-table-column
+                            prop="convertOrder"
+                            label="下单"
+                            v-if="showColumns.indexOf('convertOrder')>=0"
+                            width="50">
+                    </el-table-column>
+
+                    <el-table-column
+                            prop="convertDiy"
+                            label="关键行为"
+                            v-if="showColumns.indexOf('convertDiy')>=0"
+                            width="50">
+                    </el-table-column>
+
+                    <el-table-column
+                            prop="convertRate"
+                            label="转化率"
+                            v-if="showColumns.indexOf('convertRate')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="activateRate"
+                            label="激活率"
+                            v-if="showColumns.indexOf('activateRate')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="registerRate"
+                            label="注册率"
+                            v-if="showColumns.indexOf('registerRate')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="day1Rate"
+                            label="次留率"
+                            v-if="showColumns.indexOf('day1Rate')>=0"
+                            width="60">
+                    </el-table-column>
+                    <el-table-column
+                            prop="payRate"
+                            label="付费率"
+                            v-if="showColumns.indexOf('payRate')>=0"
+                            width="60">
+                    </el-table-column>
+
+                    <el-table-column
+                            prop="updateTime"
+                            label="更新时间"
+                            width="140">
+                    </el-table-column>
+
+                    <el-table-column label="操作" width="180">
+                        <template slot="header" slot-scope="scope">
+                            <el-select v-model="showColumns" multiple collapse-tags size="mini" placeholder="显示列">
+                                <el-option :key="1" label="广告主ID" value="companyId"></el-option>
+                                <el-option :key="2" label="日期" value="adDate"></el-option>
+                                <el-option :key="3" label="广告ID" value="adId"></el-option>
+                                <el-option :key="4" label="广告名" value="adName"></el-option>
+                                <el-option :key="5" label="媒体ID" value="channelId"></el-option>
+                                <el-option :key="6" label="媒体名" value="channelName"></el-option>
+                                <el-option :key="7" label="点击" value="clickSum"></el-option>
+                                <el-option :key="8" label="去重点击" value="deduplicateClickSum"></el-option>
+                                <el-option :key="10" label="转化" value="convertSum"></el-option>
+                                <el-option :key="15" label="激活" value="convertActivate"></el-option>
+                                <el-option :key="16" label="注册" value="convertRegister"></el-option>
+                                <el-option :key="17" label="次留" value="convertDay1"></el-option>
+                                <el-option :key="18" label="付费" value="convertPay"></el-option>
+                                <el-option :key="24" label="唤醒" value="convertWake"></el-option>
+                                <el-option :key="19" label="转化率" value="convertRate"></el-option>
+                                <el-option :key="20" label="激活率" value="activateRate"></el-option>
+                                <el-option :key="21" label="注册率" value="registerRate"></el-option>
+                                <el-option :key="22" label="次留率" value="day1Rate"></el-option>
+                                <el-option :key="23" label="付费率" value="payRate"></el-option>
+                            </el-select>
+                        </template>
+                        <template slot-scope="scope">
+                            <el-button size="mini" @click="openDetail(scope.row)">
+                                详情
+                            </el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+
+                <el-pagination
+                        @size-change="search"
+                        @current-change="search"
+                        :current-page.sync="pageInfo.page"
+                        :page-size.sync="pageInfo.size"
+                        :total="pageInfo.total"
+                        :page-sizes="[20, 50, 100, 200, 500, 1000]"
+                        :pager-count="11"
+                        layout="prev, pager, next, jumper, total, sizes">
+                </el-pagination>
+
+                <el-dialog title="详情" :visible.sync="detailVisible" width="50%">
+                    <el-descriptions :column="1" :border="true">
+                        <el-descriptions-item label="广告主ID">{{itemDetail.companyId}}</el-descriptions-item>
+                        <el-descriptions-item label="日期">{{itemDetail.adDate}}</el-descriptions-item>
+                        <el-descriptions-item label="广告ID">{{itemDetail.adId}}</el-descriptions-item>
+                        <el-descriptions-item label="广告名">{{itemDetail.adName}}</el-descriptions-item>
+                        <el-descriptions-item label="媒体ID">{{itemDetail.channelId}}</el-descriptions-item>
+                        <el-descriptions-item label="媒体名">{{itemDetail.channelName}}</el-descriptions-item>
+                        <el-descriptions-item label="点击">{{itemDetail.clickSum}}</el-descriptions-item>
+                        <el-descriptions-item label="去重点击">{{itemDetail.deduplicateClickSum}}</el-descriptions-item>
+                        <el-descriptions-item label="转化">{{itemDetail.convertSum}}</el-descriptions-item>
+                        <el-descriptions-item label="激活">{{itemDetail.convertActivate}}</el-descriptions-item>
+                        <el-descriptions-item label="注册">{{itemDetail.convertRegister}}</el-descriptions-item>
+                        <el-descriptions-item label="次留">{{itemDetail.convertDay1}}</el-descriptions-item>
+                        <el-descriptions-item label="付费">{{itemDetail.convertPay}}</el-descriptions-item>
+                        <el-descriptions-item label="唤醒">{{itemDetail.convertWake}}</el-descriptions-item>
+                        <el-descriptions-item label="转化率">{{itemDetail.convertRate}}</el-descriptions-item>
+                        <el-descriptions-item label="激活率">{{itemDetail.activateRate}}</el-descriptions-item>
+                        <el-descriptions-item label="注册率">{{itemDetail.registerRate}}</el-descriptions-item>
+                        <el-descriptions-item label="次留率">{{itemDetail.day1Rate}}</el-descriptions-item>
+                        <el-descriptions-item label="付费率">{{itemDetail.payRate}}</el-descriptions-item>
+                    </el-descriptions>
+                </el-dialog>
+
+            </el-main>
+        </el-container>
+    </el-container>
+</div>
+
+
+</body>
+
+
+<script>
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                userCode: null,
+                searchReq: {
+                    beginDate: null,
+                    endDate: null,
+                    adName: null,
+                    adIdList:[],
+                    channelIdList:[],
+                    companyIdList:[],
+                    sortVo: {
+                        column: null,
+                        order: null
+                    }
+                },
+                pageInfo: {
+                    page: 1,
+                    size: 100,
+                    total: 0
+                },
+                adReportList: [],
+                listLoading: false,
+                detailVisible: false,
+                showColumns: [
+                    'companyId',
+                    'adDate',
+                    'adId',
+                    'adName',
+                    'channelId',
+                    'channelName',
+                    'clickSum',
+                    'deduplicateClickSum',
+                    'convertSum',
+                    'convertActivate',
+                    'convertRegister',
+                    'convertDay1',
+                    'convertPay',
+                    'convertRate',
+                    'activateRate',
+                    'registerRate',
+                    'day1Rate',
+                    'payRate',
+                    'convertWake',
+                    'convertDay7',
+                    'convertOrder',
+                    'convertSubmit',
+                    'convertDiy',
+                ],
+                itemDetail: {},
+                adList: [],
+                channelList: [],
+                companyList: [],
+                exporting: false,
+            }
+        },
+        mounted: function () {
+            fetch('/myUser.do').then(res=>res.json()).then(userInfo=>{
+                this.userCode = userInfo.userName
+                this.search()
+                this.listAdList()
+                this.listChannelList()
+                this.listCompanyList()
+            }).catch(err=>{
+                console.error(err)
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            })
+        },
+        methods: {
+            searchFirst: function () {
+                this.pageInfo.page = 1
+                this.search()
+            },
+            search: function () {
+                this.listLoading = true
+                const param = this.buildParam()
+                fetch("/admin/api/report/adReportOpen" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adReportList = res.data
+                            this.pageInfo = {
+                                page: res.pageIndex,
+                                size: res.pageSize,
+                                total: res.total
+                            }
+                        }
+                        this.listLoading = false
+                    })
+            },
+            exportData: function () {
+                this.exporting = true
+                const param = this.buildParam()
+                fetch("/admin/api/report/adReportOpenExport" + param, {mode: 'cors'})
+                    .then(response => {
+                        // 检查响应头中是否有 Content-Disposition 字段，并提取文件名
+                        const contentDisposition = response.headers.get('content-disposition');
+                        if (contentDisposition) {
+                            const filenameEncode = contentDisposition.substring(contentDisposition.indexOf('filename') + 9);
+                            const filename = decodeURIComponent(filenameEncode)
+                            // 创建 Blob URL 并模拟下载
+                            return response.blob().then(blob => {
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = filename; // 使用从响应头中提取的文件名
+                                document.body.appendChild(a); // 需要将 a 标签添加到 DOM 中，否则在 Firefox 中不起作用
+                                a.click();
+                                document.body.removeChild(a); // 下载完成后移除 a 标签
+                                window.URL.revokeObjectURL(url); // 释放 URL 对象
+                            });
+                        } else {
+                            throw new Error('无法从响应头中提取文件名');
+                        }
+                    }).then(()=>this.exporting = false)
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = '?page=' + this.pageInfo.page + '&size=' + this.pageInfo.size
+                if (this.searchReq.beginDate) {
+                    param += '&beginDate=' + this.formatDate(this.searchReq.beginDate)
+                }
+                if (this.searchReq.endDate) {
+                    param += '&endDate=' + this.formatDate(this.searchReq.endDate)
+                }
+
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+
+                if (this.searchReq.adName) {
+                    param += '&adName=' + this.searchReq.adName
+                }
+
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+
+                let channelIds = this.searchReq.channelIdList?.join(',')
+                if (channelIds) {
+                    param += '&channelIds=' + channelIds
+                }
+
+                if (this.searchReq.sortVo) {
+                    param += '&column=' + this.searchReq.sortVo.column
+                    param += '&order=' + this.searchReq.sortVo.order
+                }
+
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+                return param
+            },
+            getUserCode: function () {
+                return this.userCode
+            },
+            clear: function () {
+                this.searchReq = {}
+            },
+            openDetail: function (item) {
+                this.detailVisible = true
+                this.itemDetail = item
+            },
+            formatDate: function (date) {
+                return date.getFullYear() + '-' + (date.getMonth()+1) + '-' + date.getDate()
+            },
+            listAdList: function () {
+                fetch("/admin/api/report/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listChannelList: function () {
+                fetch("/admin/api/report/channelList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.channelList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/report/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+            onSortChange: function (change) {
+                this.searchReq.sortVo = {
+                    column: change.prop,
+                    order: change.order
+                }
+                this.search()
+            },
+            getSummaries: function (param) {
+                const { columns, data } = param;
+                const sums = [];
+                columns.forEach((column, index) => {
+                    if (index === 0) {
+                        sums[index] = '统计'
+                        return
+                    }
+                    if (['clickSum', 'deduplicateClickSum', 'convertSum', 'convertActivate', 'convertRegister', 'convertDay1', 'convertPay',
+                        'convertWake', 'convertDay7', 'convertOrder', 'convertSubmit', 'convertDiy'
+                    ].indexOf(column.property)>=0) {
+                        sums[index] = data.map(item => Number(item[column.property]) || 0).reduce((a,b)=>a+b, 0)
+                        return
+                    }
+
+                    if ('convertRate' === column.property) {
+                        const clickTotal = data.map(item => Number(item['deduplicateClickSum']) || 0).reduce((a, b)=>a+b, 0)
+                        const convertTotal = data.map(item => Number(item['convertSum']) || 0).reduce((a, b)=>a+b, 0)
+                        sums[index] = clickTotal && Math.round(convertTotal / clickTotal * 10000) / 100
+                        return
+                    }
+                    if ('activateRate' === column.property) {
+                        const clickTotal = data.map(item => Number(item['deduplicateClickSum']) || 0).reduce((a, b)=>a+b, 0)
+                        const activateTotal = data.map(item => Number(item['convertActivate']) || 0).reduce((a, b)=>a+b, 0)
+                        sums[index] = clickTotal && Math.round(activateTotal / clickTotal * 10000) / 100
+                        return
+                    }
+                    if ('registerRate' === column.property) {
+                        const activateTotal = data.map(item => Number(item['convertActivate']) || 0).reduce((a, b)=>a+b, 0)
+                        const registerTotal = data.map(item => Number(item['convertRegister']) || 0).reduce((a, b)=>a+b, 0)
+                        sums[index] = activateTotal && Math.round(registerTotal / activateTotal * 10000) / 100
+                        return
+                    }
+                    if ('day1Rate' === column.property) {
+                        const activateTotal = data.map(item => Number(item['convertActivate']) || 0).reduce((a, b)=>a+b, 0)
+                        const day1Total = data.map(item => Number(item['convertDay1']) || 0).reduce((a, b)=>a+b, 0)
+                        sums[index] = activateTotal && Math.round(day1Total / activateTotal * 10000) / 100
+                        return
+                    }
+                    if ('payRate' === column.property) {
+                        const activateTotal = data.map(item => Number(item['convertActivate']) || 0).reduce((a, b)=>a+b, 0)
+                        const payTotal = data.map(item => Number(item['convertPay']) || 0).reduce((a, b)=>a+b, 0)
+                        sums[index] = activateTotal && Math.round(payTotal / activateTotal * 10000) / 100
+                        return
+                    }
+
+                });
+                return sums
+            },
+        }
+    })
+
+</script>
+
+</html>

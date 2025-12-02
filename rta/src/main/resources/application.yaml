@@ -1,0 +1,10 @@
+spring:
+  profiles:
+    active: dev
+  config:
+    import: optional:classpath:version.properties
+  http:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true

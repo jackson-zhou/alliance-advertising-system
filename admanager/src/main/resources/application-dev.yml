@@ -1,0 +1,25 @@
+# Dev 环境配置
+spring:
+  datasource:
+    # 主数据源 - almonds（用于用户登录/JPA）
+    jdbc-url: jdbc:p6spy:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME_ALMONDS:almonds}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:changeme}
+    # 副数据源 - ads（用于广告业务数据）
+    ads:
+      jdbc-url: jdbc:p6spy:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME_ADS:ads}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      driver-class-name: com.p6spy.engine.spy.P6SpyDriver
+      username: ${DB_USERNAME:root}
+      password: ${DB_PASSWORD:changeme}
+    
+  # p6spy 配置
+  p6spy:
+    enable-logging: true
+    log-format: com.p6spy.engine.spy.appender.CustomLineFormat
+    custom-log-format: '%(currentTime)| %(executionTime)ms | %(category) | connection%(connectionId) | %(sqlSingleLine)'
+
+logging:
+  level:
+    p6spy: INFO
+

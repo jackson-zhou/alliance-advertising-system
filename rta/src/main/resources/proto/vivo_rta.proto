@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package com.lwz.ads.gen;
+
+message Request {
+  string request_id = 1;
+  string did = 2;
+  int32 did_type = 7;
+  string ip = 8;
+  string ua = 9;
+  string sign = 13;
+  int32 expId = 14;
+}
+
+message Response {
+  int32 code = 1;
+  bool is_putin = 2;
+  repeated string advertiser_account = 3;
+  repeated int32 type = 4;
+  int32 cache_time = 5;
+  map<string, AdvertiserParam> rta_advertiser_info = 7;
+  bool ac = 8;
+  string custom_exp_id = 9;
+}
+
+message AdvertiserParam {
+  repeated RtaDpaParam rta_dpa_info = 3;
+  string custom_exp_id = 4;
+}
+message RtaDpaParam {
+  int64 cp_id = 1;
+  repeated string product_id = 2;
+}

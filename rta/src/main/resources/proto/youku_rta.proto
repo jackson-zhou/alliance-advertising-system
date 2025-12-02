@@ -1,0 +1,32 @@
+syntax = "proto2";
+
+package com.lwz.ads.gen;
+
+// 设备类型
+enum OSType {
+    IOS = 1; // ios
+    ANDROID = 2; // android
+}
+
+// bid接口请求消息
+message YoukuRtaRequest {
+    required string request_id = 1; // 请求ID，标识每次请求，请确保每次请求唯一
+    required int32 channel_id = 2; // 渠道id(请找技术侧同学分配)
+    required OSType os_type = 3; // 设备类型
+    optional string idfa = 4; // idfa原值(OSType为IOS时，idfa、idfa_md5至少必传其一)
+    optional string imei_md5 = 5; // imei的md5值(OSType为ANDROID时，imei_md5、oaid、oaid_md5至少必传其一)
+    optional string oaid = 6; // oaid原值(OSType为ANDROID时，imei_md5、oaid、oaid_md5至少必传其一)
+    optional int32 test = 7; // 0:非测试 1:测试
+    optional string idfa_md5 = 8; // idfa的md5值(OSType为IOS时，idfa、idfa_md5至少必传其一)
+    optional string oaid_md5 = 9; // oaid的md5值(OSType为ANDROID时，imei_md5、oaid、oaid_md5至少必传其一)
+    optional int64 request_time = 10; // 请求时间毫秒
+    optional string sign = 11; // 验签sign
+}
+
+// bid接口响应消息
+message YoukuRtaResponse {
+    optional string request_id = 1; // 请求ID，与Request中的bid相同
+    required int32 ret = 2; // 0正常 1异常
+    optional string msg = 3; // 错误原因(ret为1时，会有)
+    repeated string rta_ids = 4; // 本次请求最终可以参与竞价的广告ID列表
+}

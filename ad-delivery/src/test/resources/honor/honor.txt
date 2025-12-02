@@ -1,0 +1,19 @@
+1、监测链接文档——用于监测投放数据，链接涉及到相关参数拼接，详细看文档参数介绍
+https://ads.hihonor.com/help/1655422039539580929
+
+2、转化回传接口文档——即是API接口，广告主将转化数据通过API接口上报到荣耀，荣耀在接收到上报的转化数据后归因到对应的计划上
+https://ads.hihonor.com/help/1738095811504373761
+
+3、转化监测在线联调工具操作指引：https://ads.hihonor.com/help/1765224869108514817
+
+RTA: https://ads.honor.com/help/1627858544007708673
+
+
+账户 mchxkh1030hy34@2925.com  密码SHQK1030  邮箱验证码登录
+
+账户：121533
+密钥：
+CLIENTID:
+1889942486872489984
+clientSecretKey:
+BT9t3jomGyFSl71yZgdCUgIXuiJk9i6B

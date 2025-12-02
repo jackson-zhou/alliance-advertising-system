@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>首页</title>
+    <script src="chart/chart.js"></script>
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+</head>
+<body>
+
+
+<div id="app">
+    <el-container>
+        <el-container>
+            <el-main>
+                <el-form :inline="true" :model="searchReq" size="mini">
+                    <el-form-item label="广告主" v-if="companyList.length">
+                        <el-select v-model="searchReq.companyIdList" placeholder="广告主" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="company in companyList"
+                                       :key="company.id"
+                                       :value="company.id"
+                                       :label="company.id + '-' + company.companyName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="广告">
+                        <el-select v-model="searchReq.adIdList" placeholder="广告" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="ad in adList"
+                                       :key="ad.id"
+                                       :value="ad.id"
+                                       :label="ad.id + '-' + ad.adName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="媒体" v-if="channelList.length">
+                        <el-select v-model="searchReq.channelIdList" placeholder="媒体" multiple filterable reserve-keyword style="width: 150px">
+                            <el-option v-for="channel in channelList"
+                                       :key="channel.id"
+                                       :value="channel.id"
+                                       :label="channel.id + '-' + channel.channelName">
+                            </el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="开始日期">
+                        <el-date-picker v-model="searchReq.beginDate" placeholder="开始日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item label="结束日期">
+                        <el-date-picker v-model="searchReq.endDate" placeholder="结束日期" style="width: 150px"></el-date-picker>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button  size="mini" @click="search" type="primary">查询</el-button>
+                        <el-button size="mini" @click="clear">清空</el-button>
+                    </el-form-item>
+                </el-form>
+
+                <el-row>
+                    <el-col :span="16">
+                        <canvas id="convertChart"></canvas>
+                    </el-col>
+                    <el-col :span="8">
+                        <el-row>
+                            <el-col :span="12" :offset="6">
+                                <span>广告前20 (外环转化,内环点击)</span>
+                            </el-col>
+                        </el-row>
+                        <el-row>
+                            <canvas id="adPie"></canvas>
+                        </el-row>
+                    </el-col>
+                </el-row>
+
+                <el-row v-if="channelList.length">
+                    <el-form>
+                        <el-col :span="11">
+                            <el-form-item label="广告监测链接">
+                                <el-input type="textarea" :rows="8" placeholder="请输入监测链接" v-model="traceUrl"
+                                          @input="changeTraceUrl" style="font-size: 20px">
+                                </el-input>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :offset="1" :span="11">
+                            <el-form-item label="自动转换结果">
+                                <el-input type="textarea" :rows="8" placeholder="把转换后链接填入广告管理" v-model="autoTraceUrl"
+                                          style="font-size: 20px">
+                                </el-input>
+                            </el-form-item>
+                        </el-col>
+                    </el-form>
+                </el-row>
+            </el-main>
+        </el-container>
+    </el-container>
+</div>
+
+</body>
+
+<script>
+
+    let convertChart
+    let adPie
+
+    let autoUrlJob
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                userCode: null,
+                searchReq: {
+                    beginDate: null,
+                    endDate: null,
+                    adIdList:[],
+                    channelIdList:[],
+                    companyIdList:[],
+                },
+                adList: [],
+                channelList: [],
+                companyList: [],
+                traceUrl: null,
+                autoTraceUrl: null,
+            }
+        },
+        mounted: function () {
+            fetch('/myUser.do').then(res=>res.json()).then(userInfo=>{
+                this.userCode = userInfo.userName
+                this.search()
+                this.listAdList()
+                this.listChannelList()
+                this.listCompanyList()
+            }).catch(err=>{
+                console.error(err)
+                window.location.href = 'http://localhost:8080/loginController.do?normalMode'
+            })
+        },
+        methods: {
+            search: function () {
+                this.listConvertChart()
+                this.listAdChart()
+            },
+            clear: function () {
+                this.searchReq = {}
+            },
+            listConvertChart: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/chart/convertChart?" + param.substring(1), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            if (convertChart) {
+                                convertChart.destroy()
+                            }
+                            convertChart = new Chart(document.getElementById('convertChart').getContext('2d'), {
+                                type: 'line',
+                                data: {
+                                    labels: res.data.map(item=>item.adDate),
+                                    datasets: [{
+                                        label: "点击数",
+                                        borderWidth: 5,
+                                        borderColor: 'rgb(99,226,255)',
+                                        data: res.data.map(item=>item.clickCount),
+                                    },{
+                                        label: "转化数",
+                                        borderWidth: 5,
+                                        borderColor: 'rgb(133,255,99)',
+                                        data: res.data.map(item=>item.convertCount),
+                                    },{
+                                        label: "转化率",
+                                        borderWidth: 5,
+                                        borderColor: 'rgb(255,219,99)',
+                                        data: res.data.map(item=>item.convertRate),
+                                    }]
+                                },
+                                options: {
+                                    tooltips: {
+                                        mode: 'index',
+                                        intersect: false
+                                    },
+                                    hover: {
+                                        mode: 'index',
+                                        intersect: false
+                                    }
+                                }
+                            })
+                        }
+                    })
+            },
+            listAdChart: function () {
+                const param = this.buildParam()
+                fetch("/admin/api/chart/adChart?" + param.substring(1), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (adPie) {
+                            adPie.destroy()
+                        }
+                        adPie = new Chart(document.getElementById('adPie').getContext('2d'), {
+                            type: 'doughnut',
+                            data: {
+                                labels: res.data.map(item=>'广告:'+item.adId),
+                                datasets: [{
+                                    hoverBorderWidth: 5,
+                                    backgroundColor: [
+                                        'rgba(255, 99, 132, 1)',
+                                        'rgba(54, 162, 235, 1)',
+                                        'rgba(255, 206, 86, 1)',
+                                        'rgba(75, 192, 192, 1)',
+                                        'rgba(153, 102, 255, 1)',
+                                        'rgba(255, 159, 64, 1)',
+                                        'rgba(255, 99, 132, 1)',
+                                        'rgba(54, 162, 235, 1)',
+                                        'rgba(255, 206, 86, 1)',
+                                        'rgba(75, 192, 192, 1)',
+                                        'rgba(153, 102, 255, 1)',
+                                        'rgba(255, 159, 64, 1)',
+                                    ],
+                                    data: res.data.map(item=>item.convertCount),
+                                },{
+                                    hoverBorderWidth: 5,
+                                    backgroundColor: [
+                                        'rgba(255, 99, 132, 1)',
+                                        'rgba(54, 162, 235, 1)',
+                                        'rgba(255, 206, 86, 1)',
+                                        'rgba(75, 192, 192, 1)',
+                                        'rgba(153, 102, 255, 1)',
+                                        'rgba(255, 159, 64, 1)',
+                                        'rgba(255, 99, 132, 1)',
+                                        'rgba(54, 162, 235, 1)',
+                                        'rgba(255, 206, 86, 1)',
+                                        'rgba(75, 192, 192, 1)',
+                                        'rgba(153, 102, 255, 1)',
+                                        'rgba(255, 159, 64, 1)',
+                                    ],
+                                    data: res.data.map(item=>item.clickCount),
+                                }]
+                            },
+                            options: {}
+                        })
+                    })
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = ''
+                if (this.searchReq.beginDate) {
+                    param += '&beginDate=' + this.formatDate(this.searchReq.beginDate)
+                }
+                if (this.searchReq.endDate) {
+                    param += '&endDate=' + this.formatDate(this.searchReq.endDate)
+                }
+
+                let companyIds = this.searchReq.companyIdList?.join(',')
+                if (companyIds) {
+                    param += '&companyIds=' + companyIds
+                }
+
+                let adIds = this.searchReq.adIdList?.join(',')
+                if (adIds) {
+                    param += '&adIds=' + adIds
+                }
+
+                let channelIds = this.searchReq.channelIdList?.join(',')
+                if (channelIds) {
+                    param += '&channelIds=' + channelIds
+                }
+
+                const userCode = this.getUserCode()
+                if (userCode) {
+                    param += '&userCode=' + userCode
+                }
+                return param
+            },
+            formatDate: function (date) {
+                return date.getFullYear() + '-' + (date.getMonth()+1) + '-' + date.getDate()
+            },
+            getUserCode: function () {
+                return this.userCode
+            },
+            changeTraceUrl: function (url) {
+                if (autoUrlJob) {
+                    clearTimeout(autoUrlJob)
+                }
+                autoUrlJob = setTimeout(() => {
+                    fetch("/admin/api/autoUrl?url=" + encodeURIComponent(url), {mode: 'cors'})
+                        .then(res => res.json())
+                        .then(res => {
+                            if (res.code === 0) {
+                                this.autoTraceUrl = res.data
+                            }
+                        })
+                }, 500);
+            },
+            listAdList: function () {
+                fetch("/admin/api/report/adList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.adList = res.data
+                        }
+                    })
+            },
+            listChannelList: function () {
+                fetch("/admin/api/report/channelList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.channelList = res.data
+                        }
+                    })
+            },
+            listCompanyList: function () {
+                fetch("/admin/api/report/companyList?userCode=" + this.getUserCode(), {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.companyList = res.data
+                        }
+                    })
+            },
+        }
+    })
+
+</script>
+
+</html>

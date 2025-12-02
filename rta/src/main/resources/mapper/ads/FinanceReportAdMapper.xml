@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lwz.ads.mapper.FinanceReportAdMapper">
+
+    <select id="listAdFinance" resultType="com.lwz.ads.mapper.entity.FinanceReportAd">
+        select *
+        from finance_report_ad
+        where month = #{month}
+        <if test="companyIds != null and companyIds.length > 0">
+            and company_id in <foreach collection="companyIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+        <if test="adIds != null and adIds.length > 0">
+            and ad_id in <foreach collection="adIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        </if>
+    </select>
+</mapper>

@@ -1,0 +1,65 @@
+server:
+  port: 8080  # 使用标准8080端口
+
+spring:
+  application:
+    name: admanager
+  
+  profiles:
+    active: dev  # 默认使用 dev 环境
+  
+  # JPA配置 - MySQL
+  jpa:
+    hibernate:
+      ddl-auto: none  # 不自动修改表结构
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        connection:
+          characterEncoding: utf8
+          useUnicode: true
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+  
+  # 静态资源配置
+  web:
+    resources:
+      static-locations: 
+        - classpath:/static/
+        - classpath:/templates/
+  
+  # Thymeleaf配置
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+  
+  # 加载版本信息（构建时会被覆盖）
+  config:
+    import: optional:version.properties
+
+# 日志配置
+logging:
+  level:
+    com.admanager: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env
+  endpoint:
+    health:
+      show-details: always
+
+# Custom Application Properties
+admanager:
+  app:
+    version: 2.0.0
+    name: AdManager
+    description: A comprehensive advertising management platform

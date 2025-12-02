@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RTA</title>
+
+    <script src="vue/vue2.js"></script>
+    <script src="element/element2.js"></script>
+    <link rel="stylesheet" href="element/elememt2.css">
+
+    <script src="chart/echarts.js"></script>
+
+</head>
+<body>
+
+<div id="app">
+<el-container>
+    <el-main>
+
+        <el-form :inline="true" :model="searchReq" size="mini">
+            <el-form-item label="时间">
+                <el-select v-model="searchReq.hours" placeholder="时间" style="width: 150px">
+                    <el-option key="1" :value="1" label="1小时内"></el-option>
+                    <el-option key="3" :value="3" label="3小时内"></el-option>
+                    <el-option key="6" :value="6" label="6小时内"></el-option>
+                    <el-option key="12" :value="12" label="12小时内"></el-option>
+                    <el-option key="24" :value="24" label="24小时内"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="广告">
+                <el-select v-model="searchReq.ad" placeholder="广告" style="width: 150px">
+                    <el-option key="ks" value="ks" label="快手"></el-option>
+                    <el-option key="ks_lite" value="ks_lite" label="快手极速版"></el-option>
+                    <el-option key="ks_new" value="ks_new" label="快手拉新"></el-option>
+                    <el-option key="ks_lite_new" value="ks_lite_new" label="快手极速版拉新"></el-option>
+                    <el-option key="ks_new_v2" value="ks_new_v2" label="快手拉新V2"></el-option>
+                    <el-option key="ks_lite_new_v2" value="ks_lite_new_v2" label="快手极速版拉新V2"></el-option>
+                    <el-option key="tmall" value="tmall" label="天猫"></el-option>
+                    <el-option key="youku" value="youku" label="优酷"></el-option>
+                    <el-option key="aiqiyi" value="aiqiyi" label="爱奇艺"></el-option>
+                    <el-option key="jdjr" value="jdjr" label="京东金融"></el-option>
+                    <el-option key="gaode" value="gaode" label="高德"></el-option>
+                    <el-option key="youku_rta" value="youku_rta" label="优酷官方"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="媒体">
+                <el-select v-model="searchReq.channel" placeholder="媒体" style="width: 150px">
+                    <el-option key="huawei" value="huawei" label="华为"></el-option>
+                    <el-option key="xiaomi" value="xiaomi" label="小米"></el-option>
+                    <el-option key="honor" value="honor" label="荣耀"></el-option>
+                    <el-option key="wifi" value="wifi" label="万能钥匙"></el-option>
+                    <el-option key="qtt" value="qtt" label="趣头条"></el-option>
+                    <el-option key="wyyyy" value="wyyyy" label="网易云音乐"></el-option>
+                    <el-option key="ali" value="ali" label="阿里汇川"></el-option>
+                    <el-option key="youku" value="youku" label="优酷"></el-option>
+<!--                    <el-option key="baidu" value="baidu" label="百度"></el-option>-->
+                </el-select>
+            </el-form-item>
+            <el-form-item>
+                <el-button  size="mini" @click="search" type="primary" :loading="searching">
+                    查询
+                </el-button>
+                <el-button size="mini" @click="clear">清空</el-button>
+            </el-form-item>
+        </el-form>
+
+    </el-main>
+</el-container>
+</div>
+
+<div style="display: flex">
+    <div id="countChart" style="padding-left:10px;width:900px;height:700px;"></div>
+    <div id="rateChart" style="padding-left:10px;width:900px;height:700px;"></div>
+</div>
+
+<script>
+    const countChart = echarts.init(document.getElementById('countChart'));
+    const rateChart = echarts.init(document.getElementById('rateChart'));
+
+    const app = new Vue({
+        el: '#app',
+        data: function () {
+            return {
+                searchReq: {
+                    hours: 1,
+                    beginTime: null,
+                    endTime: null,
+                    ad: 'ks',
+                    channel: 'huawei',
+                },
+                rtaList: [],
+                searching: false,
+            }
+        },
+        mounted: function () {
+            this.search()
+        },
+        methods: {
+            search: function () {
+                const param = this.buildParam()
+                this.searching = true
+                fetch("/admin/api/rta/chart" + param, {mode: 'cors'})
+                    .then(res => res.json())
+                    .then(res => {
+                        if (res.code === 0) {
+                            this.rtaList = res.data
+                            this.updateChart()
+                        }
+                        this.searching = false
+                    })
+                    .catch(err => {
+                        this.searching = false
+                    })
+            },
+            updateChart: function () {
+                countChart.clear()
+                countChart.setOption({
+                    title: {
+                        text: '每分钟请求数',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.rtaList.map(item=>item.statTime)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    legend: {
+                        data: ['收到QPS', '发出QPS', '成功QPS', '耗时(毫秒)'],
+                        top: '5%'
+                    },
+                    series: [{
+                        name: '收到QPS',
+                        data: this.rtaList.map(item=>Math.round(item.rtaCount/60*10)/10),
+                        type: 'line',
+                        smooth: true
+                    },{
+                        name: '发出QPS',
+                        data: this.rtaList.map(item=>Math.round(item.reqCount/60*10)/10),
+                        type: 'line',
+                        smooth: true
+                    },{
+                        name: '成功QPS',
+                        data: this.rtaList.map(item=>Math.round(item.successCount/60*10)/10),
+                        type: 'line',
+                        smooth: true
+                    },{
+                        name: '耗时(毫秒)',
+                        data: this.rtaList.map(item=>item.reqCost),
+                        type: 'line',
+                        smooth: true
+                    }]
+                })
+                rateChart.clear()
+                rateChart.setOption({
+                    title: {
+                        text: '每分钟参竞率',
+                        left: 'center'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: this.rtaList.map(item=>item.statTime)
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    legend: {
+                        data: ['参竞率', '错误率', '缓存命中率'],
+                        top: '5%'
+                    },
+                    series: [{
+                        name: '参竞率',
+                        data: this.rtaList.map(item=>Math.round(item.successRate*100)/100),
+                        type: 'line',
+                        smooth: true
+                    },{
+                        name: '错误率',
+                        data: this.rtaList.map(item=>Math.round(item.errorRate*100)/100),
+                        type: 'line',
+                        smooth: true
+                    },{
+                        name: '缓存命中率',
+                        data: this.rtaList.map(item=>Math.round(item.cacheRate*100)/100),
+                        type: 'line',
+                        smooth: true
+                    }]
+                })
+            },
+            buildParam: function () {
+                console.log('buildParam:', this.searchReq)
+                let param = ''
+                const now = new Date()
+                param += '?beginTime=' + this.formatTime(new Date(now.getTime() - 3600_000 * this.searchReq.hours))
+                param += '&endTime=' + this.formatTime(new Date(now.getTime() - 60_000))
+                if (this.searchReq.beginTime) {
+                    param += '&beginTime=' + this.formatTime(this.searchReq.beginTime)
+                }
+                if (this.searchReq.endTime) {
+                    param += '&endTime=' + this.formatTime(this.searchReq.endTime)
+                }
+
+                if (this.searchReq.ad) {
+                    param += '&ad=' + this.searchReq.ad
+                }
+
+                if (this.searchReq.channel) {
+                    param += '&channel=' + this.searchReq.channel
+                }
+
+                return param
+            },
+            clear: function () {
+                this.searchReq = {}
+            },
+            formatTime: function (date) {
+                return date.getFullYear() + '-'
+                    + String(date.getMonth()+1).padStart(2, '0') + '-'
+                    + String(date.getDate()).padStart(2, '0') + ' '
+                    + String(date.getHours()).padStart(2, '0') + ':'
+                    + String(date.getMinutes()).padStart(2, '0') + ':00'
+            },
+        }
+    })
+</script>
+
+</body>
+</html>
